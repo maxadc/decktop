@@ -12,10 +12,12 @@ import (
 
 	"decktop/internal/config"
 	"decktop/internal/disk"
+	"decktop/internal/i18n"
 )
 
 // curveNames 曲线三态的固定文案(PRD io-curve-mode §3.2; U5/U7)。
-var curveNames = [...]string{"活动", "读", "写"}
+// 存 key(惰性翻译, 同 gpuChartNames)。
+var curveNames = [...]string{"io.curve.active", "io.curve.read", "io.curve.write"}
 
 // zeroSkel 空态骨架: 两点零序列在给定上下界下画出全高空框(刻度+贴轴底线),
 // 数据未就绪时占满曲线区, 不再只有一行字/悬空一条线(使用反馈 2026-12-10)。
@@ -203,7 +205,7 @@ func (p *IOPage) Draw(screen tcell.Screen) {
 	blank := tcell.StyleDefault
 
 	if !p.snap.HasData() {
-		msg, st := "未发现物理磁盘", blank.Dim(true)
+		msg, st := i18n.T("io.none"), blank.Dim(true)
 		if p.snap.Err != "" {
 			msg, st = p.snap.Err, blank.Foreground(tcell.ColorTomato)
 		}
@@ -272,17 +274,17 @@ func (p *IOPage) Draw(screen tcell.Screen) {
 				drawBandLeft(screen, p.ioBand(d, p.snap.Rates[d.Name], peakTag, max(w-left, 1)), p.bandHL(), x+left, row+chartH, w-left, scrH, blank)
 			}
 		} else {
-			printCenter(screen, "采集中…", x, row+chartH/2, w, blank.Dim(true))
+			printCenter(screen, i18n.T("common.collecting"), x, row+chartH/2, w, blank.Dim(true))
 		}
 		// 模式角标(PRD io-curve-mode §3.2; 2026-12-24 设计约定): 「曲线:」挪左侧
 		// 与其他页图名角标同侧(绘图区起点, printAt 只占名称宽); 「窗口:」保持
 		// 右上角(与 net 页一致), 各自窄屏放不下整条不出。速率模式挂轴单位。
 		left := bandLeftCol(clines)
-		modeBadge := "曲线: " + curveNames[p.curve] + p.curveTag
+		modeBadge := i18n.T("io.badge.curve") + i18n.T(curveNames[p.curve]) + p.curveTag
 		if left < w && uniseg.StringWidth(modeBadge) <= w-left && row < scrH {
 			printAt(screen, modeBadge, x+left, row, x+w, blank.Dim(true))
 		}
-		badge := "窗口: " + human
+		badge := i18n.T("common.window") + human
 		if bw := uniseg.StringWidth(badge); bw <= w && row < scrH {
 			printLine(screen, badge, x+w-bw, row, bw, blank.Dim(true))
 		}
@@ -347,7 +349,7 @@ func ioLayout(h, n int) (chartH, bandH, tableH int) {
 // ioBand 选盘信息带: 识别行(= 现有 Caption, 文本不动)+ 其下 2 行**小表格**
 // (形态定稿 2026-12-08, 用户验收后二调)。列 = 方向标签 | 当前值 | 5s均 | <W>峰;
 // 其中 5s均/<W>峰 各拆成"标签列+数值列"两列(共 6 列, 无表头行——版式预算仍
-// 2 行, 标签列内容恒为"5s均"/"<W>峰", 即 PM 口径里的列名直陈), 峰标签 <W> 由
+// 2 行, 标签列内容恒为i18n.T("io.col.5savg")/i18n.T("io.col.wpeak"), 即 PM 口径里的列名直陈), 峰标签 <W> 由
 // chartWindow 同源换算, 随 -i 动态、现状不变。
 // 列宽走粘滞 tableSizer(p.bsizer), 与主表格读/写速列**同一算法、不得另写**:
 // 历史最宽只增不减——单位换档(339.9 KB/s ↔ 6.7 MB/s)宽度爬坡一次后焊死:
@@ -362,11 +364,11 @@ func (p *IOPage) ioBand(d disk.Disk, ps []disk.RatePoint, peakTag string, availW
 		curR, curW = d.RBps, d.WBps
 	}
 	// 识别行尾轮换提示(PRD io-curve-mode §3.6, P1): 行尾硬截时天然先丢(§4 边界)。
-	idLine := ioCaption(d, true) + "  [v 轮换]"
+	idLine := ioCaption(d, true) + i18n.T("io.hint.v")
 	head := []string{"", "", "", "", "", ""} // 不渲染表头; 空串不撑最小宽, 粘滞宽只跟单元格
 	rows := [][]string{
-		{"读", fmtRateDash(curR), "5s均", fmtRateDash(disk.Avg5Read(ps)), peakTag + "峰", fmtRateDash(disk.PeakRead(ps))},
-		{"写", fmtRateDash(curW), "5s均", fmtRateDash(disk.Avg5Write(ps)), peakTag + "峰", fmtRateDash(disk.PeakWrite(ps))},
+		{i18n.T("io.dir.read"), fmtRateDash(curR), i18n.T("io.col.5savg"), fmtRateDash(disk.Avg5Read(ps)), peakTag + i18n.T("io.col.peak"), fmtRateDash(disk.PeakRead(ps))},
+		{i18n.T("io.dir.write"), fmtRateDash(curW), i18n.T("io.col.5savg"), fmtRateDash(disk.Avg5Write(ps)), peakTag + i18n.T("io.col.peak"), fmtRateDash(disk.PeakWrite(ps))},
 	}
 	p.bsizer.left, p.bsizer.skip = []int{0, 2, 4}, nil // 标签列左对齐, 数值列右对齐(同主表格惯例)
 	p.bsizer.stick(head, rows)
@@ -432,7 +434,7 @@ func ioCaption(d disk.Disk, ready bool) string {
 // ioTableLines 生成表格(第 0 行为表头, 之后与 disks 一一对应), 总宽 ≤ totalW。
 // 宽度不足时先整列砍掉型号, 仍不足则逐行截断(PRD 状态矩阵: 终端过窄砍型号)。
 func ioTableLines(ds []disk.Disk, ready bool, totalW int, sz *tableSizer) []string {
-	head := []string{"磁盘", "型号", "活动", "响应ms", "读速", "写速", "温度"}
+	head := []string{i18n.T("io.col.disk"), i18n.T("io.col.model"), i18n.T("io.col.active"), i18n.T("io.col.resp"), i18n.T("io.col.read"), i18n.T("io.col.write"), i18n.T("common.temp")}
 	rows := make([][]string, len(ds))
 	for i, d := range ds {
 		mount := d.Mount

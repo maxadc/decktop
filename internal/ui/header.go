@@ -12,6 +12,7 @@ import (
 	"decktop/internal/cpu"
 	"decktop/internal/disk"
 	"decktop/internal/gpu"
+	"decktop/internal/i18n"
 	"decktop/internal/mem"
 	"decktop/internal/net"
 )
@@ -132,7 +133,7 @@ func (h *Header) systemLine() []Seg {
 	if h.mem.TotalKB > h.mem.AvailKB {
 		usedKB = h.mem.TotalKB - h.mem.AvailKB
 	}
-	segs = append(segs, Seg{Text: "内存:", Style: stBold})
+	segs = append(segs, Seg{Text: i18n.T("sys.mem.label"), Style: stBold})
 	segs = append(segs, ratioSeg(pctRatio(h.mem.UsedPct)))
 	if nan(h.mem.UsedPct) {
 		segs = append(segs, Seg{Text: " –"})
@@ -143,7 +144,7 @@ func (h *Header) systemLine() []Seg {
 	segs = append(segs, sepSeg())
 
 	// 磁盘: 最热盘 BusyPct + 方块条(同 cpu 语法); 未就绪/无盘 → 空条 + –。
-	segs = append(segs, Seg{Text: "磁盘:", Style: stBold})
+	segs = append(segs, Seg{Text: i18n.T("sys.disk.label"), Style: stBold})
 	busy := math.NaN()
 	if h.disk.Ready {
 		for _, d := range h.disk.Disks {
@@ -156,7 +157,7 @@ func (h *Header) systemLine() []Seg {
 	segs = append(segs, pctSeg(busy))
 	segs = append(segs, sepSeg())
 
-	segs = append(segs, Seg{Text: "网络:", Style: stBold})
+	segs = append(segs, Seg{Text: i18n.T("sys.net.label"), Style: stBold})
 	rx, tx, ok := h.netRates()
 	if ok {
 		segs = append(segs, Seg{Text: fmt.Sprintf(" ↓ %s ↑ %s", fmtRate(rx), fmtRate(tx))})

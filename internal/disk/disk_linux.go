@@ -6,6 +6,7 @@ package disk
 
 import (
 	"context"
+	"decktop/internal/i18n"
 	"os"
 	"path/filepath"
 	"sort"
@@ -116,7 +117,7 @@ func (m *Monitor) model(name string) string {
 	}
 	s := ""
 	if isMD(name) {
-		s = "软阵列"
+		s = i18n.T("io.raid")
 		if raw, err := os.ReadFile(filepath.Join(m.sysRoot, "block", name, "md", "level")); err == nil {
 			if lv := strings.TrimSpace(string(raw)); lv != "" {
 				s += " " + lv

@@ -11,6 +11,7 @@ import (
 	"github.com/rivo/uniseg"
 
 	"decktop/internal/cpu"
+	"decktop/internal/i18n"
 	"decktop/internal/mem"
 )
 
@@ -109,11 +110,11 @@ func fmtUptime(sec float64) string {
 	d, h, m := s/86400, s%86400/3600, s%3600/60
 	switch {
 	case d > 0:
-		return fmt.Sprintf("%d天%d小时%d分", d, h, m)
+		return fmt.Sprintf(i18n.T("cpu.uptime.d"), d, h, m)
 	case h > 0:
-		return fmt.Sprintf("%d小时%d分", h, m)
+		return fmt.Sprintf(i18n.T("cpu.uptime.hm"), h, m)
 	default:
-		return fmt.Sprintf("%d分%d秒", m, s%60)
+		return fmt.Sprintf(i18n.T("cpu.uptime.ms"), m, s%60)
 	}
 }
 
@@ -270,19 +271,19 @@ func (p *CPUPage) infoPairs() []kvCell {
 	if ncpu == 0 {
 		ncpu = s.NCPU
 	}
-	freq := fmt.Sprintf("最大 %s  现在 %s", fmtGHz(s.MaxGHz), fmtGHz(s.CurGHz))
+	freq := fmt.Sprintf(i18n.T("cpu.peak.now"), fmtGHz(s.MaxGHz), fmtGHz(s.CurGHz))
 	return []kvCell{
-		{"处理器", cutRunes(orDefault(s.Model, "–"), 24)},
-		{"逻辑核", strconv.Itoa(ncpu)},
-		{"温度", fmtTemp(s.Temp)},
-		{"频率", freq},
-		{"调度器", orDefault(s.Governor, "–")},
-		{"负载", fmtLoad(s.Load)},
-		{"运行线程", fmtRunTot(s.Run, s.Tot)},
-		{"开机", fmtUptime(s.UptimeS)},
+		{i18n.T("cpu.info.cpu"), cutRunes(orDefault(s.Model, "–"), 24)},
+		{i18n.T("cpu.info.cores"), strconv.Itoa(ncpu)},
+		{i18n.T("common.temp"), fmtTemp(s.Temp)},
+		{i18n.T("cpu.info.freq"), freq},
+		{i18n.T("cpu.info.sched"), orDefault(s.Governor, "–")},
+		{i18n.T("cpu.info.load"), fmtLoad(s.Load)},
+		{i18n.T("cpu.info.threads"), fmtRunTot(s.Run, s.Tot)},
+		{i18n.T("cpu.info.uptime"), fmtUptime(s.UptimeS)},
 		{"ctxt", fmtPerS(s.CtxtPS)},
-		{"中断", fmtPerS(s.IntrPS)},
-		{"软中断", fmtPerS(s.SirqPS)},
+		{i18n.T("cpu.info.intr"), fmtPerS(s.IntrPS)},
+		{i18n.T("cpu.info.sintr"), fmtPerS(s.SirqPS)},
 	}
 }
 
@@ -336,9 +337,9 @@ func (p *CPUPage) Draw(screen tcell.Screen) {
 			}
 		}
 	} else if lim(row + chartH/2) {
-		printCenter(screen, "采集中…", x, row+chartH/2, w, blank.Dim(true))
+		printCenter(screen, i18n.T("common.collecting"), x, row+chartH/2, w, blank.Dim(true))
 	}
-	chartBadge(screen, x, row, w, "CPU 利用率", blank, clines)
+	chartBadge(screen, x, row, w, i18n.T("cpu.chart.name"), blank, clines)
 	row += chartH
 	if lim(row) {
 		printCenter(screen, cpuCaption(s), x, row, w, blank)
@@ -355,7 +356,7 @@ func (p *CPUPage) Draw(screen tcell.Screen) {
 		for start := 0; start < len(per) && g < groups; start += cols {
 			end := min(start+cols, len(per))
 			if lim(row) {
-				hx := printAt(screen, "每核%", x, row, xEnd, blank.Dim(true)) + 1
+				hx := printAt(screen, i18n.T("cpu.percore.pct"), x, row, xEnd, blank.Dim(true)) + 1
 				for i := start; i < end; i++ {
 					printAt(screen, fmt.Sprintf("%4d", i), hx, row, xEnd, blank.Dim(true))
 					hx += 4
@@ -398,14 +399,14 @@ func (p *CPUPage) Draw(screen tcell.Screen) {
 
 // cpuCaption 说明行: 总使用率 + U/S/W 细分。
 func cpuCaption(s cpu.Snapshot) string {
-	return fmt.Sprintf("使用率 %s%% · U %s%% S %s%% W %s%%",
+	return fmt.Sprintf(i18n.T("cpu.readout"),
 		fmtPct(s.Usage), fmtPct(s.UserP), fmtPct(s.SysP), fmtPct(s.IOWP))
 }
 
 // procTableLinesCPU cpu 页进程表(第 0 行表头): PID CPU% 内存 进程。
 // 进程名放末列: 名字长短变化只动行尾, 不挤跳前面的数值列。
 func procTableLinesCPU(ps []cpu.Proc, ready bool, totalW int, sz *tableSizer) []string {
-	head := []string{"PID", "CPU%", "内存", "进程"}
+	head := []string{"PID", "CPU%", i18n.T("mem.chart.name"), i18n.T("gpu.table.proc")}
 	rows := make([][]string, len(ps))
 	for i, p := range ps {
 		cpuPct := "–"
@@ -469,21 +470,21 @@ func (p *MemPage) infoPairs() []kvCell {
 	if i.CommitLimitKB > 0 {
 		commitPct = fmtPct0(float64(i.CommittedKB)/float64(i.CommitLimitKB)*100) + "%"
 	}
-	swap := "–(未启用)"
+	swap := i18n.T("mem.info.off")
 	if i.SwapTotalKB > 0 {
 		swap = fmt.Sprintf("%s/%s", fmtBytesKB(i.SwapTotalKB-i.SwapFreeKB), fmtBytesKB(i.SwapTotalKB))
 	}
 	return []kvCell{
-		{"总量", fmtBytesKB(i.TotalKB)},
-		{"已用", fmt.Sprintf("%s (%s%%)", fmtBytesKB(usedKB), fmtPct(p.snap.UsedPct))},
-		{"可用", fmtBytesKB(i.AvailKB)},
-		{"缓存", fmtBytesKB(i.CachedKB + i.SReclaimKB)},
-		{"共享", fmtBytesKB(i.ShmemKB)},
+		{i18n.T("mem.info.total"), fmtBytesKB(i.TotalKB)},
+		{i18n.T("mem.info.used"), fmt.Sprintf("%s (%s%%)", fmtBytesKB(usedKB), fmtPct(p.snap.UsedPct))},
+		{i18n.T("mem.info.avail"), fmtBytesKB(i.AvailKB)},
+		{i18n.T("mem.info.cache"), fmtBytesKB(i.CachedKB + i.SReclaimKB)},
+		{i18n.T("mem.info.shared"), fmtBytesKB(i.ShmemKB)},
 		{"Swap", swap},
-		{"已提交", fmt.Sprintf("%s / %s", fmtBytesKB(i.CommittedKB), fmtBytesKB(i.CommitLimitKB))},
-		{"提交率", commitPct},
-		{"内核栈", fmtBytesKB(i.KernelStackKB)},
-		{"页表", fmtBytesKB(i.PageTablesKB)},
+		{i18n.T("mem.info.committed"), fmt.Sprintf("%s / %s", fmtBytesKB(i.CommittedKB), fmtBytesKB(i.CommitLimitKB))},
+		{i18n.T("mem.info.commitrate"), commitPct},
+		{i18n.T("mem.info.kstack"), fmtBytesKB(i.KernelStackKB)},
+		{i18n.T("mem.info.pagetable"), fmtBytesKB(i.PageTablesKB)},
 		{"vmalloc", fmtBytesKB(i.VmallocKB)},
 	}
 }
@@ -510,9 +511,9 @@ func (p *MemPage) Draw(screen tcell.Screen) {
 			}
 		}
 	} else if lim(row + chartH/2) {
-		printCenter(screen, "采集中…", x, row+chartH/2, w, blank.Dim(true))
+		printCenter(screen, i18n.T("common.collecting"), x, row+chartH/2, w, blank.Dim(true))
 	}
-	chartBadge(screen, x, row, w, "内存", blank, mclines)
+	chartBadge(screen, x, row, w, i18n.T("mem.chart.name"), blank, mclines)
 	row += chartH
 	if lim(row) {
 		i := s.Info
@@ -520,7 +521,7 @@ func (p *MemPage) Draw(screen tcell.Screen) {
 		if i.CommitLimitKB > 0 {
 			commitPct = float64(i.CommittedKB) / float64(i.CommitLimitKB) * 100
 		}
-		printCenter(screen, fmt.Sprintf("使用率 %s%% · Committed %s%%", fmtPct(s.UsedPct), fmtPct0(commitPct)),
+		printCenter(screen, fmt.Sprintf(i18n.T("mem.readout"), fmtPct(s.UsedPct), fmtPct0(commitPct)),
 			x, row, w, blank)
 	}
 	row++
@@ -542,7 +543,7 @@ func (p *MemPage) Draw(screen tcell.Screen) {
 // procTableLinesMem mem 页进程表(第 0 行表头): PID 内存 CPU% 进程。
 // 进程名放末列, 避免名字宽度变化导致表格跳动。
 func procTableLinesMem(ps []mem.Proc, ready bool, totalW int, sz *tableSizer) []string {
-	head := []string{"PID", "内存", "CPU%", "进程"}
+	head := []string{"PID", i18n.T("mem.chart.name"), "CPU%", i18n.T("gpu.table.proc")}
 	rows := make([][]string, len(ps))
 	for i, p := range ps {
 		cpuPct := "–"
@@ -565,7 +566,7 @@ func orDefault(s, def string) string {
 	return s
 }
 
-// coreCols 每核网格一组几核: 每格 4 列, 预留"每核"标签 6 列。
+// coreCols 每核网格一组几核: 每格 4 列, 预留i18n.T("cpu.percore")标签 6 列。
 func coreCols(w int) int {
 	n := (w - 6) / 4
 	switch {

@@ -5,6 +5,7 @@
 //   - GPU Engine(*)\Utilization Percentage   → 各引擎利用率, 按适配器取最大
 //   - GPU Adapter Memory(*)\Dedicated Usage  → 专用显存占用(bytes)
 //   - GPU Process Memory(*)\Dedicated Usage  → 进程显存占用
+//
 // PDH 无功率/温度/显存总量接口 → Power=0, Temp=NaN(UI 显 –), MemTotal=0。
 // 参考实现: prometheus-community/windows_exporter internal/pdh(Apache-2.0)。
 package gpu
@@ -50,10 +51,10 @@ type pdhFmtItem struct {
 
 // pdhSource 持有常驻 query 与三个通配计数器句柄。
 type pdhSource struct {
-	query                 uintptr
-	hEng, hMem, hProc     uintptr
-	init                  bool
-	dead                  bool // 计数器不存在(老系统/无 WDDM) → 永久静默降级
+	query             uintptr
+	hEng, hMem, hProc uintptr
+	init              bool
+	dead              bool // 计数器不存在(老系统/无 WDDM) → 永久静默降级
 }
 
 func newAltSource() altSource { return &pdhSource{} }

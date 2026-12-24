@@ -9,6 +9,7 @@ import (
 
 	"decktop/internal/config"
 	"decktop/internal/gpu"
+	"decktop/internal/i18n"
 )
 
 func gpuSnap() gpu.Snapshot {
@@ -76,7 +77,7 @@ func TestGpuPageDraw(t *testing.T) {
 		"50W/ 320W", "31.5G/  32.0G", "62°C", // 定宽列: 功率/显存/温度
 		"Driver: 620.70.10", "CUDA: 13.50", // driver/CUDA 全局行(表格上方 dim)
 		"1234", "31.2G", "python", // 进程表
-		"100", // util 曲线顶刻度 0–100 固定
+		"100",             // util 曲线顶刻度 0–100 固定
 		"利用率", "功率", "显存", // 曲线图左上角名称角标(house style)
 	} {
 		if !strings.Contains(txt, want) {
@@ -418,5 +419,26 @@ func TestGPUProcSection(t *testing.T) {
 	}
 	if strings.Contains(screenDump(sim2), "无计算进程") {
 		t.Errorf("有进程不应显占位行")
+	}
+}
+
+// i18n: -lang en 时 gpu 页文案切英文(惰性 T 在 Draw 时解析)。
+func TestGPUEnglishRender(t *testing.T) {
+	i18n.SetLang("en")
+	defer i18n.SetLang("zh")
+	p := NewGpuPage(config.Config{})
+	p.SetRect(0, 0, 100, 24)
+	p.SetSnapshot(gpu.Snapshot{Ready: true, States: []gpu.State{{Index: 0}}})
+	sim := newSim(t, 100, 24)
+	p.Draw(sim)
+	sim.Show()
+	dump := screenDump(sim)
+	for _, want := range []string{"no compute processes", "VRAM"} {
+		if !strings.Contains(dump, want) {
+			t.Errorf("en 缺 %q:\n%s", want, dump)
+		}
+	}
+	if strings.Contains(dump, "无计算进程") {
+		t.Errorf("en 不应残留中文:\n%s", dump)
 	}
 }

@@ -32,13 +32,13 @@ const ueventAMD = "DRIVER=amdgpu\nPCI_ID=1002:7D0\n"
 func TestSysfsSourceParse(t *testing.T) {
 	root := t.TempDir()
 	writeCard(t, root, "card0", map[string]string{
-		"uevent":                       ueventAMD,
-		"gpu_busy_percent":             "42\n",
-		"mem_info_vram_used":           "8589934592\n", // 8 GiB
-		"mem_info_vram_total":          "17179869184\n",
-		"hwmon/hwmon1/power1_average":  "123456789\n", // µW
-		"hwmon/hwmon1/power1_cap":      "200000000\n",
-		"hwmon/hwmon1/temp1_input":     "56789\n", // µ°C
+		"uevent":                      ueventAMD,
+		"gpu_busy_percent":            "42\n",
+		"mem_info_vram_used":          "8589934592\n", // 8 GiB
+		"mem_info_vram_total":         "17179869184\n",
+		"hwmon/hwmon1/power1_average": "123456789\n", // µW
+		"hwmon/hwmon1/power1_cap":     "200000000\n",
+		"hwmon/hwmon1/temp1_input":    "56789\n", // µ°C
 	})
 	// 驱动版本符号链接: device/driver → drv/amdgpu, 读 module/version
 	if err := os.MkdirAll(filepath.Join(root, "drv", "amdgpu", "module"), 0o755); err != nil {

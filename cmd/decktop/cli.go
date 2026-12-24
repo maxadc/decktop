@@ -9,6 +9,8 @@ import (
 	"io"
 	"strings"
 	"time"
+
+	"decktop/internal/i18n"
 )
 
 type cliOpts struct {
@@ -20,6 +22,7 @@ type cliOpts struct {
 	connect  string // 启动直连远程 agent(PRD §3.11): host / host:port / scheme://host:port
 	version  bool   // -version: 打印版本号+构建信息后退出(v1.3)
 	tui      bool   // -tui: --agent 时同进程并存 TUI(v1.3 默认 headless)
+	lang     string // -lang: UI 语言 zh/en(i18n 原型; 默认 zh)
 }
 
 const usageText = `decktop — 终端驾驶舱: GPU / CPU / 内存 / 磁盘 / 网络监视 + 命令 Tab
@@ -56,8 +59,8 @@ const usageText = `decktop — 终端驾驶舱: GPU / CPU / 内存 / 磁盘 / �
   TUI 连远程(本地终端):
       CLI 直连(不改配置, 启动即探测目标机活络后切到其完整视图; 连不上回退本机并提示):
           decktop --connect 192.0.2.12:7575 -token SECRET      # 可再加命令 Tab 参数(不需要 --agent)
-      交互添加: 在任意内置监视页(gpu/cpu/mem/io/net)按 ^B h → 打开"添加远程主机"弹层:
-      输入 host:port(省略端口默认 7575, 需要时填 token)回车 → 连上后自动出现"主机总览"页
+      交互添加: 在任意内置监视页(gpu/cpu/mem/io/net)按 ^B h → 打开i18n.T("host.add.title")弹层:
+      输入 host:port(省略端口默认 7575, 需要时填 token)回车 → 连上后自动出现i18n.T("host.overview")页
       (本机 + 每台远程主机一行: 主机/系统/地址/状态/CPU/MEM/磁盘/网络/GPU)。
       主机总览页键位: ↑↓ 选行 · Enter/双击 钻取(复用 gpu/cpu/mem/io/net 全部页面) ·
       a 添加 · d 删除 · r 重试 · Esc 返回总览 · 鼠标单击选行。
@@ -79,14 +82,15 @@ const usageText = `decktop — 终端驾驶舱: GPU / CPU / 内存 / 磁盘 / �
 func newFlagSet(o *cliOpts, out io.Writer) *flag.FlagSet {
 	fs := flag.NewFlagSet("decktop", flag.ContinueOnError)
 	fs.SetOutput(out)
-	fs.StringVar(&o.cfgPath, "c", "", "配置文件路径 (默认查找 $XDG_CONFIG_HOME/decktop/config.yml、./config.yml)")
-	fs.DurationVar(&o.interval, "i", 0, "采样间隔覆盖配置文件, 如 500ms / 2s")
-	fs.BoolVar(&o.agent, "agent", false, "以被监控端运行: 只读快照流 + 内嵌 Web 页 (默认 headless; 要 TUI 同进程并存加 -tui)")
-	fs.StringVar(&o.listen, "listen", "", "agent 监听地址 (默认 127.0.0.1:7575; 非回环必须配 token)")
-	fs.StringVar(&o.token, "token", "", "agent API token (覆盖配置; 与 -connect 连用为远程主机 token)")
-	fs.BoolVar(&o.version, "version", false, "打印版本号与构建信息(commit/date)后退出")
-	fs.BoolVar(&o.tui, "tui", false, "--agent 时同进程并存 TUI(需 stdout 为 TTY; headless 下静默无效)")
-	fs.StringVar(&o.connect, "connect", "", "启动直连远程 agent 并入 hosts: host / host:port / scheme://host:port (省略端口 7575, token 用 -token); 同址已存在则覆盖更新(给出 -token 才改 token); TUI 启动即探测活络后切到该机完整视图, 连不上回退本机并提示")
+	fs.StringVar(&o.cfgPath, "c", "", i18n.T("cli.cfg"))
+	fs.DurationVar(&o.interval, "i", 0, i18n.T("cli.interval"))
+	fs.BoolVar(&o.agent, "agent", false, i18n.T("cli.agent"))
+	fs.StringVar(&o.listen, "listen", "", i18n.T("cli.listen"))
+	fs.StringVar(&o.token, "token", "", i18n.T("cli.token"))
+	fs.BoolVar(&o.version, "version", false, i18n.T("cli.version"))
+	fs.BoolVar(&o.tui, "tui", false, i18n.T("cli.tui"))
+	fs.StringVar(&o.connect, "connect", "", i18n.T("cli.connect"))
+	fs.StringVar(&o.lang, "lang", "zh", i18n.T("cli.lang"))
 	fs.Usage = func() {
 		fmt.Fprintf(out, "decktop %s\n\n", appVersion)
 		fmt.Fprint(out, usageText)
@@ -126,7 +130,7 @@ func parseCLI(args []string, out io.Writer) (cliOpts, []string, error) {
 			if strings.IndexByte(a, '=') < 0 && !isBoolFlag(f) {
 				// 非 bool 且未写成 =value: 下一个参数就是它的值
 				if i+1 >= len(args) {
-					return o, nil, fmt.Errorf("参数 %s 缺少值", a)
+					return o, nil, fmt.Errorf(i18n.T("cli.missing"), a)
 				}
 				i++
 				ordered = append(ordered, args[i])

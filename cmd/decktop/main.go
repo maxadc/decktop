@@ -23,6 +23,7 @@ import (
 	agentweb "decktop/internal/agent/web"
 	"decktop/internal/command"
 	"decktop/internal/config"
+	"decktop/internal/i18n"
 	"decktop/internal/remote"
 	"decktop/internal/ui"
 )
@@ -56,10 +57,11 @@ func main() {
 		return
 	}
 
+	i18n.SetLang(opts.lang) // UI 语言(zh/en; 启动定死, 不热切)
 	cfgPath := config.ResolvePath(opts.cfgPath)
 	cfg, err := config.Load(cfgPath)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "decktop: 读取配置失败: %v\n", err)
+		fmt.Fprintf(os.Stderr, i18n.T("main.cfgfail"), err)
 		os.Exit(1)
 	}
 	if opts.interval > 0 {
@@ -79,7 +81,7 @@ func main() {
 		if changed {
 			if err := config.SaveHosts(cfgPath, cfg.Hosts); err != nil {
 				// 落盘失败只警告: 本次会话仍并入, TUI 照常可用。
-				fmt.Fprintf(os.Stderr, "decktop: 警告: --connect 已并入, 写回 %s 失败: %v\n", cfgPath, err)
+				fmt.Fprintf(os.Stderr, i18n.T("main.warn.writeback"), cfgPath, err)
 			}
 		}
 	}
@@ -136,7 +138,7 @@ func hostPort(addr string) string {
 func mergeConnectHost(cfg *config.Config, connect, token string) (bool, error) {
 	addr := remote.NormalizeAddr(connect)
 	if addr == "" {
-		return false, fmt.Errorf("--connect 地址非法: %q", connect)
+		return false, fmt.Errorf(i18n.T("main.badaddr"), connect)
 	}
 	for i := range cfg.Hosts {
 		if hostPort(cfg.Hosts[i].Addr) == hostPort(addr) {
@@ -183,17 +185,17 @@ func runAgent(cfg config.Config, listen, token, cfgPath, connect string, tui, au
 	// 同步建立监听: 端口被占/非回环等错误立即明确报错并非零退出(GWT-R1)。
 	lis, err := srv.Listen()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "decktop: agent 监听 %s 失败: %v\n", listen, err)
+		fmt.Fprintf(os.Stderr, i18n.T("main.listenfail"), listen, err)
 		os.Exit(1)
 	}
-	fmt.Fprintf(os.Stderr, "decktop %s: agent 监听 %s\n", appVersion, listen)
+	fmt.Fprintf(os.Stderr, i18n.T("main.listening"), appVersion, listen)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	go src.Run(ctx) // 驱动五个 Monitor 采集+广播
 
 	go func() {
 		if err := srv.Serve(lis); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			fmt.Fprintf(os.Stderr, "decktop: agent 服务退出: %v\n", err)
+			fmt.Fprintf(os.Stderr, i18n.T("main.agentexit"), err)
 		}
 	}()
 
@@ -227,7 +229,7 @@ func startPanes(cmds []config.Command) []*command.Pane {
 	for _, c := range cmds {
 		p := command.New(c.Name, c.Cmd, c.MaxLines)
 		if err := p.Start(80, 24); err != nil {
-			fmt.Fprintf(os.Stderr, "decktop: 命令 %q 启动失败: %v\n", c.Name, err)
+			fmt.Fprintf(os.Stderr, i18n.T("main.cmdfail"), c.Name, err)
 			p.StartFailed(err)
 		}
 		panes = append(panes, p)

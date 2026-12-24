@@ -12,6 +12,7 @@ import (
 
 	"decktop/internal/config"
 	"decktop/internal/gpu"
+	"decktop/internal/i18n"
 )
 
 // GpuPage GPU 监视页(PRD docs/product/gpu-tab-prd.md v2):
@@ -87,7 +88,7 @@ func (p *GpuPage) Draw(screen tcell.Screen) {
 	blank := tcell.StyleDefault
 
 	if !p.snap.HasData() {
-		msg, st := "等待首次采样…（nvidia-smi 首次调用可能需要几秒）", blank.Dim(true)
+		msg, st := i18n.T("gpu.waiting"), blank.Dim(true)
 		if p.snap.Err != "" {
 			msg, st = p.snap.Err, blank.Foreground(tcell.ColorTomato)
 		}
@@ -110,7 +111,7 @@ func (p *GpuPage) Draw(screen tcell.Screen) {
 		if p.snap.Ready && len(p.snap.HistU[states[p.sel].Index]) > 0 {
 			p.drawCharts(screen, states[p.sel], x, row, w, chartH, nCharts, lim)
 		} else if lim(row) {
-			printCenter(screen, "采集中…", x, row+chartH/2, w, blank.Dim(true))
+			printCenter(screen, i18n.T("common.collecting"), x, row+chartH/2, w, blank.Dim(true))
 		}
 		row += chartH * nCharts
 	}
@@ -120,7 +121,7 @@ func (p *GpuPage) Draw(screen tcell.Screen) {
 	if row < y+h {
 		if procRows == 0 {
 			if lim(row) {
-				printLine(screen, "无计算进程", x, row, w, blank.Dim(true))
+				printLine(screen, i18n.T("gpu.proc.none"), x, row, w, blank.Dim(true))
 				row++
 			}
 		} else {
@@ -139,7 +140,7 @@ func (p *GpuPage) Draw(screen tcell.Screen) {
 			}
 			if lim(row) { // 预留行: >5 显「还有 N 个」, ≤5 空行占位(布局零跳动)
 				if len(procs) > procRows {
-					printLine(screen, fmt.Sprintf("… 还有 %d 个", len(procs)-procRows), x, row, w, blank.Dim(true))
+					printLine(screen, fmt.Sprintf(i18n.T("gpu.proc.more"), len(procs)-procRows), x, row, w, blank.Dim(true))
 				} else {
 					printLine(screen, "", x, row, w, blank)
 				}
@@ -192,7 +193,10 @@ func gpuCardTableLines(states []gpu.State, w int) []string {
 	// 表头与数据逐列同宽(定宽右对齐): 5/6/11/15/6 — Win 截图错位根因是
 	// 表头 9/13 比数据 10/15 窄, 数据多占 1-2 列。改两行同宽表, 与字符宽度
 	// 计算无关(Go fmt 按 rune 补齐, 显示宽由 tcell 渲染, 两边一致)。
-	out := []string{fmt.Sprintf("%-5s %6s %11s %15s %6s", "GPU", "util", "power", "VRAM", "temp")}
+	// i18n 原型: 表头/占位走 i18n.T(key), 英文单格宽由 tableSizer/同宽表自适应。
+	out := []string{fmt.Sprintf("%-5s %6s %11s %15s %6s",
+		i18n.T("gpu.table.gpu"), i18n.T("gpu.table.util"), i18n.T("gpu.table.power"),
+		i18n.T("gpu.table.vram"), i18n.T("gpu.table.temp"))}
 	for _, st := range states {
 		temp := "–"
 		if !math.IsNaN(st.Temp) {
@@ -216,7 +220,8 @@ func limOf(st gpu.State) float64 {
 
 // drawCharts 纵叠选中卡的曲线; nCharts=3/2/1 → util+功率+显存 / 去显存 / 仅 util。
 // gpuChartNames 曲线图名称角标(索引=drawCharts 的 k; 截断序去显存→去功率)。
-var gpuChartNames = [3]string{"利用率", "功率", "显存"}
+// 存 key(惰性翻译: 包级 var 在 SetLang 前求值, 必须用时再 T)。
+var gpuChartNames = [3]string{"gpu.chart.util", "gpu.chart.power", "gpu.chart.vram"}
 
 func (p *GpuPage) drawCharts(screen tcell.Screen, st gpu.State, x, row, w, chartH, nCharts int, lim func(int) bool) {
 	print := func(lines []string, y int) {
@@ -254,13 +259,13 @@ func (p *GpuPage) drawCharts(screen tcell.Screen, st gpu.State, x, row, w, chart
 		lns := charts[k](y)
 		print(lns, y)
 		// 左上角名称角标(house style, 后画压最上层; 挂绘图区起点不压刻度)。
-		chartBadge(screen, x, y, w, gpuChartNames[k], tcell.StyleDefault, lns)
+		chartBadge(screen, x, y, w, i18n.T(gpuChartNames[k]), tcell.StyleDefault, lns)
 	}
 }
 
 // gpuProcTableLines 进程表(第 0 行表头): PID 显存 进程; 名字末列截断补 …。
 func gpuProcTableLines(ps []gpu.Proc, totalW int, sz *tableSizer) []string {
-	head := []string{"PID", "显存", "进程"}
+	head := []string{"PID", i18n.T("gpu.table.vram"), i18n.T("gpu.table.proc")}
 	rows := make([][]string, len(ps))
 	for i, p := range ps {
 		rows[i] = []string{strconv.Itoa(p.PID), fmtMemMiB(p.MemMiB), p.Name}

@@ -18,6 +18,7 @@ import (
 	"github.com/rivo/tview"
 	"github.com/rivo/uniseg"
 
+	"decktop/internal/i18n"
 	"decktop/internal/remote"
 )
 
@@ -270,9 +271,9 @@ func (v *RemoteTermView) Draw(screen tcell.Screen) {
 	v.mu.Unlock()
 	if len(rows) == 0 {
 		if exited {
-			drawRunes(screen, "进程已退出", x, y, w, tcell.StyleDefault.Dim(true))
+			drawRunes(screen, i18n.T("term.exited"), x, y, w, tcell.StyleDefault.Dim(true))
 		} else {
-			drawRunes(screen, "连接中…", x, y, w, tcell.StyleDefault.Dim(true))
+			drawRunes(screen, i18n.T("term.connecting"), x, y, w, tcell.StyleDefault.Dim(true))
 		}
 		return
 	}

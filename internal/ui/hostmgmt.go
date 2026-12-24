@@ -10,6 +10,7 @@ import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 
+	"decktop/internal/i18n"
 	"decktop/internal/remote"
 )
 
@@ -27,7 +28,7 @@ func (a *App) openMgmt() {
 		pg.SetLines(a.hostRows(a.paneInnerW()))
 	}
 	box := tview.NewFlex().SetDirection(tview.FlexRow).AddItem(pg, 0, 1, true)
-	box.SetBorder(true).SetTitle(" 主机管理 ") // 与 notice 弹层同款边框(反馈: 竖线边框缺失)
+	box.SetBorder(true).SetTitle(i18n.T("host.mgmt.title")) // 与 notice 弹层同款边框(反馈: 竖线边框缺失)
 	a.mgmt = &hostMgmt{pg: pg, box: box}
 	a.tv.SetRoot(box, true)
 	a.tv.SetFocus(pg)
@@ -88,7 +89,7 @@ func (a *App) mgmtEnter(row int) {
 	st, offS, _, _ := c.Status()
 	if st != remote.StLive { // 离线/不可达/鉴权失败 → 不切换, 弹框提示
 		a.closeMgmt()
-		a.showNotice(fmt.Sprintf("主机离线(最后帧 %.0fs 前)\n已停留原作用域", offS))
+		a.showNotice(fmt.Sprintf(i18n.T("host.offline.notice"), offS))
 		return
 	}
 	a.closeMgmt()

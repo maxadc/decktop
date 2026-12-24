@@ -204,8 +204,8 @@ func TestTermExited(t *testing.T) {
 			break // 服务端退出后关连接
 		}
 		var fr struct {
-			Exited bool      `json:"exited"`
-			Lines  [][]any   `json:"lines"`
+			Exited bool    `json:"exited"`
+			Lines  [][]any `json:"lines"`
 		}
 		if json.Unmarshal(data, &fr) != nil {
 			continue

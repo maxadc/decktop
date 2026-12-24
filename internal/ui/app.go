@@ -19,6 +19,7 @@ import (
 	cpumon "decktop/internal/cpu"
 	"decktop/internal/disk"
 	"decktop/internal/gpu"
+	"decktop/internal/i18n"
 	memmon "decktop/internal/mem"
 	gpunet "decktop/internal/net"
 	"decktop/internal/remote"
@@ -144,7 +145,7 @@ func newAppFor(cfg config.Config, panes []*command.Pane, hasGPU bool) *App {
 	a := &App{cfg: cfg, panes: panes, hasGPU: hasGPU}
 	a.header = NewHeader()
 	// 作用域系统栏常驻(本机态默认行; 切远程作用域时覆盖)。
-	a.header.SetScope(scopeTitle("本机"), "^B h 切换主机")
+	a.header.SetScope(scopeTitle(i18n.T("sys.scope.local")), i18n.T("sys.scope.hint"))
 	a.gpu = NewGpuPage(cfg)
 	a.io = NewIOPage(cfg)
 	a.net = NewNetPage(cfg)
@@ -515,7 +516,7 @@ func (a *App) cmdGroup(pi int) (bool, int) {
 func (a *App) togglePause() {
 	a.paused = !a.paused
 	if a.paused {
-		a.frame.SetStatus("⏸ 已暂停(空格继续)")
+		a.frame.SetStatus(i18n.T("common.paused"))
 	} else {
 		a.frame.SetStatus("")
 	}
@@ -645,7 +646,7 @@ func (a *App) leaderKey(e *tcell.EventKey) *tcell.EventKey {
 		case 'h', 'H':
 			// ^B h 主机管理入口(PRD §3.5 v1.2):
 			//   有远程主机 → 打开主机管理界面(全屏弹层);
-			//   无远程主机 + 内置页 → 打开"添加远程主机"弹层(从零可用);
+			//   无远程主机 + 内置页 → 打开i18n.T("host.add.title")弹层(从零可用);
 			//   无远程主机 + 命令页 → 不拦截, 落下去照旧透传 PTY。
 			if len(a.hosts) > 0 {
 				a.openMgmt()
@@ -709,7 +710,7 @@ func (a *App) scrollPane(delta int) {
 func (a *App) scopeCmdName(pi int) string {
 	if pi >= 0 && pi < len(a.scopeCmds) {
 		if a.scopeCmds[pi].Exited {
-			return a.scopeCmds[pi].Name + " · 已退出"
+			return a.scopeCmds[pi].Name + i18n.T("term.tab.exited")
 		}
 		return a.scopeCmds[pi].Name
 	}
@@ -816,13 +817,13 @@ func (a *App) refreshHostTag() {
 	icon := "●"
 	switch st {
 	case remote.StOffline:
-		icon = fmt.Sprintf("◌ 离线·过期 %.0fs", offS)
+		icon = fmt.Sprintf(i18n.T("host.status.expired"), offS)
 	case remote.StConnecting:
 		icon = "…"
 	case remote.StAuth:
-		icon = "⚠ 鉴权失败"
+		icon = i18n.T("host.status.authfail")
 	case remote.StProto:
-		icon = "⚠ 协议不符"
+		icon = i18n.T("host.status.proto")
 	}
 	tag := " · " + d.c.Host.Name + " " + icon
 	if tag != d.hostTag {
@@ -849,7 +850,7 @@ func (a *App) hostRows(w int) []HostLine {
 		dim                           bool
 	}
 	hn, _ := os.Hostname()
-	lr := hrow{icon: "●", name: hn, sys: runtime.GOOS, addr: "本机", status: "● 在线",
+	lr := hrow{icon: "●", name: hn, sys: runtime.GOOS, addr: i18n.T("sys.scope.local"), status: i18n.T("host.status.online"),
 		cpu: "–", mem: "–", disk: "–", net: "–", gpu: "–"}
 	if a.lCPU.Ready {
 		lr.cpu = fmt.Sprintf("%.0f%%", a.lCPU.Usage)
@@ -896,7 +897,7 @@ func (a *App) hostRows(w int) []HostLine {
 			cpu: "–", mem: "–", disk: "–", net: "–", gpu: "–"}
 		switch st {
 		case remote.StLive:
-			r.status = "● 在线"
+			r.status = i18n.T("host.status.online")
 			if cd.Has {
 				r.sys = cd.OS
 				r.cpu = fmt.Sprintf("%.0f%%", cd.CPU)
@@ -919,18 +920,18 @@ func (a *App) hostRows(w int) []HostLine {
 				r.sys = cd.OS
 			}
 			if cd.WinSec > 0 && offS > cd.WinSec {
-				r.status = "◌ 快照已超窗"
+				r.status = i18n.T("host.status.snapstale")
 			} else if offS >= 120 {
-				r.status = fmt.Sprintf("◌ 离线%.0fm", offS/60)
+				r.status = fmt.Sprintf(i18n.T("host.status.offline.m"), offS/60)
 			} else {
-				r.status = fmt.Sprintf("◌ 离线%.0fs", offS)
+				r.status = fmt.Sprintf(i18n.T("host.status.offline.s"), offS)
 			}
 		case remote.StConnecting:
-			r.status = "… 连接中"
+			r.status = i18n.T("host.status.connecting")
 		case remote.StAuth:
-			r.status = "⚠ 鉴权失败"
+			r.status = i18n.T("host.status.authfail")
 		case remote.StProto:
-			r.status = "⚠ 协议不符"
+			r.status = i18n.T("host.status.proto")
 		default:
 			r.status = "?"
 		}
@@ -944,10 +945,10 @@ func (a *App) hostRows(w int) []HostLine {
 	lines := make([]HostLine, 0, len(rows)+1)
 	full := func(r hrow, hdr bool) string {
 		if hdr {
-			return padRight(" ", cIcon) + " " + padRight("主机", cName) + " " + padRight("系统", cSys) + " " +
-				padRight("地址", cAddr) + " " + padRight("状态", cSt) + " " +
-				padLeft("CPU", cNum) + " " + padLeft("MEM", cNum) + " " + padLeft("磁盘", cNum) + " " +
-				padRight("网络↓/↑", cNet) + " " + "GPU"
+			return padRight(" ", cIcon) + " " + padRight(i18n.T("host.table.host"), cName) + " " + padRight(i18n.T("host.table.sys"), cSys) + " " +
+				padRight(i18n.T("host.table.addr"), cAddr) + " " + padRight(i18n.T("host.table.status"), cSt) + " " +
+				padLeft("CPU", cNum) + " " + padLeft("MEM", cNum) + " " + padLeft(i18n.T("host.table.disk"), cNum) + " " +
+				padRight(i18n.T("host.table.net"), cNet) + " " + "GPU"
 		}
 		return padRight(r.icon, cIcon) + " " + padRight(r.name, cName) + " " + padRight(r.sys, cSys) + " " +
 			padRight(r.addr, cAddr) + " " + padRight(r.status, cSt) + " " +
@@ -956,15 +957,15 @@ func (a *App) hostRows(w int) []HostLine {
 	}
 	mid := func(r hrow, hdr bool) string {
 		if hdr {
-			return padRight(" ", cIcon) + " " + padRight("主机", cName) + " " + padRight("状态", cSt) + " " +
-				padLeft("CPU", cNum) + " " + padLeft("MEM", cNum) + " " + padLeft("磁盘", cNum) + " " + "网络↓/↑"
+			return padRight(" ", cIcon) + " " + padRight(i18n.T("host.table.host"), cName) + " " + padRight(i18n.T("host.table.status"), cSt) + " " +
+				padLeft("CPU", cNum) + " " + padLeft("MEM", cNum) + " " + padLeft(i18n.T("host.table.disk"), cNum) + " " + i18n.T("host.table.net")
 		}
 		return padRight(r.icon, cIcon) + " " + padRight(r.name, cName) + " " + padRight(r.status, cSt) + " " +
 			padLeft(r.cpu, cNum) + " " + padLeft(r.mem, cNum) + " " + padLeft(r.disk, cNum) + " " + r.net
 	}
 	narrow := func(r hrow, hdr bool) string {
 		if hdr {
-			return padRight(" ", cIcon) + " " + padRight("主机", cName) + " " + padRight("状态", cSt) + " " +
+			return padRight(" ", cIcon) + " " + padRight(i18n.T("host.table.host"), cName) + " " + padRight(i18n.T("host.table.status"), cSt) + " " +
 				padLeft("CPU", cNum) + " " + padLeft("MEM", cNum)
 		}
 		return padRight(r.icon, cIcon) + " " + padRight(r.name, cName) + " " + padRight(r.status, cSt) + " " +
@@ -1026,7 +1027,7 @@ func (a *App) setScopeRemote(c *remote.Client) {
 	a.scope = d
 	a.feedRemote(d)
 	// 系统栏: 居中 decktop 版本 ● 远程地址 + 右侧 ^B h 提示(不再重复主机名)。
-	a.header.SetScope(scopeTitle(hostAddrLabel(c.Host.Addr)), "^B h 切换主机")
+	a.header.SetScope(scopeTitle(hostAddrLabel(c.Host.Addr)), i18n.T("sys.scope.hint"))
 	a.loadScopeCmds(c) // 远程命令 Tab(经 /api/v1/commands, 异步)
 	a.rebuildTabs()
 	a.SelectTab(a.active) // 留在原内置页位置
@@ -1075,7 +1076,7 @@ func (a *App) setScopeLocal() {
 	}
 	a.scopeTerms = nil
 	a.scopeCmds = nil
-	a.header.SetScope(scopeTitle("本机"), "^B h 切换主机")
+	a.header.SetScope(scopeTitle(i18n.T("sys.scope.local")), i18n.T("sys.scope.hint"))
 	a.rebuildTabs()
 	a.SelectTab(a.active)
 }
@@ -1136,10 +1137,10 @@ type hostAddModal struct {
 
 // openAdd 打开弹层并聚焦地址框; 弹层期间按键交焦到 InputField。
 func (a *App) openAdd() {
-	af := tview.NewInputField().SetLabel("地址 host:port: ").SetFieldWidth(30)
-	tf := tview.NewInputField().SetLabel("token(可空): ").SetFieldWidth(30).SetMaskCharacter(0x2A)
+	af := tview.NewInputField().SetLabel(i18n.T("host.add.addr")).SetFieldWidth(30)
+	tf := tview.NewInputField().SetLabel(i18n.T("host.add.token")).SetFieldWidth(30).SetMaskCharacter(0x2A)
 	help := tview.NewTextView().
-		SetText("输入 host:port(省略端口默认 7575) · Tab 切到 token 框 · 回车添加 · Esc 取消").
+		SetText(i18n.T("host.add.hint")).
 		SetDynamicColors(true)
 	// Enter 提交; Tab/Backtab 在两输入框间切换(Esc 由 onKey 拦)。
 	af.SetDoneFunc(func(k tcell.Key) {
@@ -1182,14 +1183,14 @@ func (a *App) closeAdd() {
 func (a *App) submitAdd(af, tf *tview.InputField, help *tview.TextView) {
 	addr := remote.NormalizeAddr(af.GetText())
 	if addr == "" {
-		help.SetText("[red]地址不能为空")
+		help.SetText(i18n.T("host.err.empty"))
 		return
 	}
 	tok := strings.TrimSpace(tf.GetText())
 	hc := &http.Client{Timeout: 2 * time.Second}
 	req, err := http.NewRequest("GET", addr+"/api/v1/snapshot", nil)
 	if err != nil {
-		help.SetText("[red]地址非法: " + err.Error())
+		help.SetText(i18n.T("host.err.invalid") + err.Error())
 		return
 	}
 	if tok != "" {
@@ -1197,22 +1198,22 @@ func (a *App) submitAdd(af, tf *tview.InputField, help *tview.TextView) {
 	}
 	resp, err := hc.Do(req)
 	if err != nil {
-		help.SetText("[red]连不上: " + err.Error())
+		help.SetText(i18n.T("host.err.connect") + err.Error())
 		return
 	}
 	resp.Body.Close()
 	switch resp.StatusCode {
 	case 401, 403:
-		help.SetText("[red]鉴权失败, 请补 token 重试")
+		help.SetText(i18n.T("host.err.auth"))
 		return
 	case 200:
 	default:
-		help.SetText(fmt.Sprintf("[red]agent 返回 %d", resp.StatusCode))
+		help.SetText(fmt.Sprintf(i18n.T("host.err.agent"), resp.StatusCode))
 		return
 	}
 	for _, c := range a.hosts {
 		if c.Host.Addr == addr {
-			help.SetText("[yellow]该地址已存在")
+			help.SetText(i18n.T("host.warn.exists"))
 			a.closeAdd()
 			return
 		}
@@ -1331,7 +1332,7 @@ func (a *App) probeStartupScope() {
 	}
 	// 连不上/鉴权失败: 回退本机作用域(本就是本机), 显式提示。
 	a.uiDraw(func() {
-		a.showNotice(fmt.Sprintf("连不上 %s(离线/鉴权失败/不可达)\n已回退本机作用域, ^B h 可再选", a.startupScope))
+		a.showNotice(fmt.Sprintf(i18n.T("host.connect.failed"), a.startupScope))
 	})
 }
 
@@ -1368,7 +1369,7 @@ func (a *App) persistHosts() {
 	}
 	if err := a.saveHosts(hs); err != nil {
 		if pg := a.mgmtPage(); pg != nil {
-			pg.HelpCustom = "⚠ 保存配置失败: " + err.Error()
+			pg.HelpCustom = i18n.T("host.save.failed") + err.Error()
 		}
 		return
 	}

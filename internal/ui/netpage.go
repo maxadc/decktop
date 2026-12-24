@@ -9,6 +9,7 @@ import (
 	"github.com/rivo/uniseg"
 
 	"decktop/internal/config"
+	"decktop/internal/i18n"
 	"decktop/internal/net"
 )
 
@@ -101,7 +102,7 @@ func (p *NetPage) Draw(screen tcell.Screen) {
 	blank := tcell.StyleDefault
 
 	if !p.snap.HasData() {
-		msg, st := "无可用网卡", blank.Dim(true)
+		msg, st := i18n.T("net.none"), blank.Dim(true)
 		if p.snap.Err != "" {
 			msg, st = p.snap.Err, blank.Foreground(tcell.ColorTomato)
 		}
@@ -123,10 +124,10 @@ func (p *NetPage) Draw(screen tcell.Screen) {
 			}
 		}
 		if blockD > 1 {
-			row = p.drawChart(screen, x, row, w, blockD, scrH, "下行", n, p.snap.HistRX[n.Name], n.RBps)
+			row = p.drawChart(screen, x, row, w, blockD, scrH, i18n.T("net.chart.down"), n, p.snap.HistRX[n.Name], n.RBps)
 		}
 		if blockU > 1 {
-			row = p.drawChart(screen, x, row, w, blockU, scrH, "上行", n, p.snap.HistTX[n.Name], n.TBps)
+			row = p.drawChart(screen, x, row, w, blockU, scrH, i18n.T("net.chart.up"), n, p.snap.HistTX[n.Name], n.TBps)
 		}
 		if conns > 0 {
 			if row < scrH {
@@ -191,20 +192,20 @@ func (p *NetPage) drawChart(screen tcell.Screen, x, y, w, blockH, scrH int, labe
 			if n.Down {
 				curS, avgS, peakS = "–", "–", "–"
 			}
-			txt := fmt.Sprintf("%s · %s  %s · 5s均 %s · %s峰 %s", label, n.Name, curS, avgS, peakTag, peakS)
+			txt := fmt.Sprintf(i18n.T("net.readout"), label, n.Name, curS, avgS, peakTag, peakS)
 			if !n.Down {
 				if _, curUnit := pickUnit(cur); curUnit != unit {
-					txt += "  (轴 " + unit + ")" // 当前值与纵轴不同档时标注轴单位
+					txt += i18n.T("net.axis") + unit + ")" // 当前值与纵轴不同档时标注轴单位
 				}
 			}
 			left := bandLeftCol(clines) // 各挂各图左端下方, 超宽从行尾硬截
 			printLine(screen, txt, x+left, y+chartH, w-left, tcell.StyleDefault)
 		}
 	} else {
-		printCenter(screen, "采集中…", x, y+chartH/2, w, tcell.StyleDefault.Dim(true))
+		printCenter(screen, i18n.T("common.collecting"), x, y+chartH/2, w, tcell.StyleDefault.Dim(true))
 	}
 	// 曲线区右上角窗口角标(后画压曲线; 窄到放不下则不出)
-	badge := "窗口: " + human
+	badge := i18n.T("common.window") + human
 	if bw := uniseg.StringWidth(badge); bw <= w && y < scrH {
 		printLine(screen, badge, x+w-bw, y, bw, tcell.StyleDefault.Dim(true))
 	}
@@ -260,7 +261,7 @@ func maxOfF(vals []float64) float64 {
 // netTableLines 表格(第 0 行表头, 之后与 ifaces 对应), 总宽 ≤ totalW。
 // 宽度不足先砍 IP 列(状态后缀附在网卡列, 速率列永不砍, PRD §4)。
 func netTableLines(nifs []net.Iface, ready bool, totalW int, sz *tableSizer) []string {
-	head := []string{"网卡", "IP", "下行", "上行"}
+	head := []string{i18n.T("net.col.nic"), "IP", i18n.T("net.chart.down"), i18n.T("net.chart.up")}
 	rows := make([][]string, len(nifs))
 	for i, n := range nifs {
 		name := n.Name

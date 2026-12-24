@@ -4,6 +4,7 @@
 package ui
 
 import (
+	"decktop/internal/i18n"
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 	"github.com/rivo/uniseg"
@@ -102,7 +103,7 @@ func (p *HostsPage) Draw(screen tcell.Screen) {
 	p.ensureVisible()
 
 	if len(p.rows) == 0 {
-		printCenter(screen, "暂无远程主机 (a 添加)", x, y+(h-1)/2, w, blank.Dim(true))
+		printCenter(screen, i18n.T("host.none"), x, y+(h-1)/2, w, blank.Dim(true))
 	} else {
 		for i, ln := range p.rows {
 			row := y + (i - p.selOff)
@@ -119,7 +120,7 @@ func (p *HostsPage) Draw(screen tcell.Screen) {
 			drawRunes(screen, ln.Text, x, row, w, st)
 		}
 	}
-	help := "↑↓ 选行 · Enter/双击 钻取 · a 添加 · d 删除 · r 重试 · Esc 返回"
+	help := i18n.T("host.help")
 	if p.HelpCustom != "" {
 		help = p.HelpCustom
 	}

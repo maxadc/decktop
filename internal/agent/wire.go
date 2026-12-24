@@ -188,7 +188,7 @@ type GPUPart struct {
 type Frame struct {
 	Proto       int       `json:"proto"`
 	Full        bool      `json:"full"`
-	Seq         int64 `json:"seq"` // 帧序号: agent 启动以来单调递增(全量帧也计数); 客户端仅作观测, 重连/回补以 full=true 为准, 不依赖 seq 连续性
+	Seq         int64     `json:"seq"` // 帧序号: agent 启动以来单调递增(全量帧也计数); 客户端仅作观测, 重连/回补以 full=true 为准, 不依赖 seq 连续性
 	IntervalMS  int64     `json:"interval_ms"`
 	WindowSec   float64   `json:"window_sec"` // =history_size×interval, 标签动态换算
 	HistorySize int       `json:"history_size"`
