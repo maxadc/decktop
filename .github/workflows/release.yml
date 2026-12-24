@@ -25,12 +25,6 @@ jobs:
           - goos: linux
             goarch: arm64
             ext: ""
-          - goos: darwin
-            goarch: amd64
-            ext: ""
-          - goos: darwin
-            goarch: arm64
-            ext: ""
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
