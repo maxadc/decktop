@@ -48,12 +48,13 @@ jobs:
 
       - name: Package
         run: |
-          cd dist
+          mkdir -p obj && mv "dist/decktop${{ matrix.ext }}" obj/
+          cd obj
           NAME="decktop-${{ matrix.goos }}-${{ matrix.goarch }}"
           if [ "${{ matrix.goos }}" = "windows" ]; then
-            zip "${NAME}.zip" "decktop${{ matrix.ext }}"
+            zip "../dist/${NAME}.zip" "decktop${{ matrix.ext }}"
           else
-            tar czf "${NAME}.tar.gz" "decktop${{ matrix.ext }}"
+            tar czf "../dist/${NAME}.tar.gz" "decktop${{ matrix.ext }}"
           fi
 
       - uses: actions/upload-artifact@v4
