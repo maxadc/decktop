@@ -59,8 +59,8 @@ const usageText = `decktop — 终端驾驶舱: GPU / CPU / 内存 / 磁盘 / �
   TUI 连远程(本地终端):
       CLI 直连(不改配置, 启动即探测目标机活络后切到其完整视图; 连不上回退本机并提示):
           decktop --connect 192.0.2.12:7575 -token SECRET      # 可再加命令 Tab 参数(不需要 --agent)
-      交互添加: 在任意内置监视页(gpu/cpu/mem/io/net)按 ^B h → 打开i18n.T("host.add.title")弹层:
-      输入 host:port(省略端口默认 7575, 需要时填 token)回车 → 连上后自动出现i18n.T("host.overview")页
+      交互添加: 在任意内置监视页(gpu/cpu/mem/io/net)按 ^B h → 打开「添加远程主机」弹层:
+      输入 host:port(省略端口默认 7575, 需要时填 token)回车 → 连上后自动出现主机总览页
       (本机 + 每台远程主机一行: 主机/系统/地址/状态/CPU/MEM/磁盘/网络/GPU)。
       主机总览页键位: ↑↓ 选行 · Enter/双击 钻取(复用 gpu/cpu/mem/io/net 全部页面) ·
       a 添加 · d 删除 · r 重试 · Esc 返回总览 · 鼠标单击选行。

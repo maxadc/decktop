@@ -23,7 +23,7 @@ var zhCatalog = map[string]string{
 	"cli.version":         "打印版本号与构建信息(commit/date)后退出",
 	"cli.tui":             "--agent 时同进程并存 TUI(需 stdout 为 TTY; headless 下静默无效)",
 	"cli.connect":         "启动直连远程 agent 并入 hosts: host / host:port / scheme://host:port (省略端口 7575, token 用 -token); 同址已存在则覆盖更新(给出 -token 才改 token); TUI 启动即探测活络后切到该机完整视图, 连不上回退本机并提示",
-	"cli.lang":            "UI 语言: zh / en",
+	"cli.lang":            "UI 语言: zh / tw / en",
 	"cli.unknown":         "未知参数 %s (命令带自己的参数时请整体加引号, 如 decktop \"",
 	"cli.missing":         "参数 %s 缺少值",
 	"main.cfgfail":        "decktop: 读取配置失败: %v\n",
@@ -76,6 +76,7 @@ var zhCatalog = map[string]string{
 	"gpu.table.gpu":   "GPU",
 	"gpu.table.util":  "util",
 	"gpu.table.power": "power",
+	"gpu.table.vram":  "VRAM",
 	"gpu.table.temp":  "temp",
 	"gpu.table.proc":  "进程",
 	"gpu.proc.none":   "无计算进程",
@@ -168,7 +169,7 @@ var enCatalog = map[string]string{
 	"cli.version":         "print version and build info (commit/date) then exit",
 	"cli.tui":             "co-locate TUI with --agent (needs stdout TTY; no-op when headless)",
 	"cli.connect":         "connect to a remote agent at startup and add to hosts: host / host:port / scheme://host:port (port 7575 omitted by default, token via -token); same address overwrites (token only with -token); TUI probes then switches to that host's full view, falls back to local with a notice",
-	"cli.lang":            "UI language: zh / en",
+	"cli.lang":            "UI language: zh / tw / en",
 	"cli.unknown":         "unknown argument %s (quote the whole command if it has its own flags, e.g. decktop \"",
 	"cli.missing":         "argument %s missing value",
 	"main.cfgfail":        "decktop: config load failed: %v\n",
@@ -180,7 +181,7 @@ var enCatalog = map[string]string{
 	"main.cmdfail":        "decktop: command %q start failed: %v\n",
 	// hosts
 	"host.none":              "no remote hosts (a to add)",
-	"host.help":              "↑↓ select · Enter/dblclick drill · a add · d delete · r retry · Esc back",
+	"host.help":              "↑↓ select · Enter/dblclick switch · a add · d delete · r retry · Esc back",
 	"host.mgmt.title":        " Host management ",
 	"host.offline.notice":    "host offline (last frame %.0fs ago)\nstayed in current scope",
 	"host.add.title":         "Add remote host",
@@ -293,4 +294,4 @@ var enCatalog = map[string]string{
 	"win.tag.minutes":  "%dmin",
 }
 
-var catalogs = map[string]map[string]string{"zh": zhCatalog, "en": enCatalog}
+var catalogs = map[string]map[string]string{"zh": zhCatalog, "tw": twCatalog, "en": enCatalog}
