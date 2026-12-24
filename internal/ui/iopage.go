@@ -366,9 +366,24 @@ func (p *IOPage) ioBand(d disk.Disk, ps []disk.RatePoint, peakTag string, availW
 	// 识别行尾轮换提示(PRD io-curve-mode §3.6, P1): 行尾硬截时天然先丢(§4 边界)。
 	idLine := ioCaption(d, true) + i18n.T("io.hint.v")
 	head := []string{"", "", "", "", "", ""} // 不渲染表头; 空串不撑最小宽, 粘滞宽只跟单元格
+	// 口径根治: 5s均/峰用后端终值(本地 monitor 算/远程 agent 算, 同源同函数); NaN=旧版回落现算。
+	avgR, peakR, avgW, peakW := d.Avg5R, d.PeakR, d.Avg5W, d.PeakW
+	// 回落: NaN=未就绪; 0=旧版无终值/空闲——同函数现算结果等价, 混版不显错。
+	if mathNaN(avgR) || avgR == 0 {
+		avgR = disk.Avg5Read(ps)
+	}
+	if mathNaN(peakR) || peakR == 0 {
+		peakR = disk.PeakRead(ps)
+	}
+	if mathNaN(avgW) || avgW == 0 {
+		avgW = disk.Avg5Write(ps)
+	}
+	if mathNaN(peakW) || peakW == 0 {
+		peakW = disk.PeakWrite(ps)
+	}
 	rows := [][]string{
-		{i18n.T("io.dir.read"), fmtRateDash(curR), i18n.T("io.col.5savg"), fmtRateDash(disk.Avg5Read(ps)), peakTag + i18n.T("io.col.peak"), fmtRateDash(disk.PeakRead(ps))},
-		{i18n.T("io.dir.write"), fmtRateDash(curW), i18n.T("io.col.5savg"), fmtRateDash(disk.Avg5Write(ps)), peakTag + i18n.T("io.col.peak"), fmtRateDash(disk.PeakWrite(ps))},
+		{i18n.T("io.dir.read"), fmtRateDash(curR), i18n.T("io.col.5savg"), fmtRateDash(avgR), peakTag + i18n.T("io.col.peak"), fmtRateDash(peakR)},
+		{i18n.T("io.dir.write"), fmtRateDash(curW), i18n.T("io.col.5savg"), fmtRateDash(avgW), peakTag + i18n.T("io.col.peak"), fmtRateDash(peakW)},
 	}
 	p.bsizer.left, p.bsizer.skip = []int{0, 2, 4}, nil // 标签列左对齐, 数值列右对齐(同主表格惯例)
 	p.bsizer.stick(head, rows)

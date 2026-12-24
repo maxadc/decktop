@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"math"
 	"time"
 
 	"github.com/gdamore/tcell/v2"
@@ -188,11 +189,22 @@ func (p *NetPage) drawChart(screen tcell.Screen, x, y, w, blockH, scrH int, labe
 			}
 		}
 		if y+chartH < scrH {
-			curS, avgS, peakS := fmtRateDash(cur), fmtRateDash(net.Avg5(ps)), fmtRateDash(net.Peak(ps))
-			if n.Down {
-				curS, avgS, peakS = "–", "–", "–"
+			// 口径根治: 5s均/峰用后端终值(两端同源); NaN=旧版回落现算。
+			avgS, peakS := n.Avg5Down, n.PeakDown
+			if label == i18n.T("net.chart.up") {
+				avgS, peakS = n.Avg5Up, n.PeakUp
 			}
-			txt := fmt.Sprintf(i18n.T("net.readout"), label, n.Name, curS, avgS, peakTag, peakS)
+			if mathNaN(avgS) || avgS == 0 { // 回落同 io: 0=旧版/空闲, 现算等价
+				avgS = net.Avg5(ps)
+			}
+			if mathNaN(peakS) || peakS == 0 {
+				peakS = net.Peak(ps)
+			}
+			curS := fmtRateDash(cur)
+			if n.Down {
+				curS, avgS, peakS = "–", math.NaN(), math.NaN() // – 语义=NaN, fmtRateDash 渲染
+			}
+			txt := fmt.Sprintf(i18n.T("net.readout"), label, n.Name, curS, fmtRateDash(avgS), peakTag, fmtRateDash(peakS))
 			if !n.Down {
 				if _, curUnit := pickUnit(cur); curUnit != unit {
 					txt += i18n.T("net.axis") + unit + ")" // 当前值与纵轴不同档时标注轴单位

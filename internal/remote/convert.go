@@ -40,7 +40,8 @@ func (c *Client) Snapshots() (cp cpumon.Snapshot, mm gpumem.Snapshot, dd diskmon
 			Usage: p.Usage, UserP: p.UserP, SysP: p.SysP, IOWP: p.IOWP,
 			Per: p.Per, Temp: agent.Fv(p.Temp), CurGHz: agent.Fv(p.CurGHz),
 			MaxGHz: agent.Fv(p.MaxGHz), Governor: p.Governor,
-			Run: p.Run, Tot: p.Tot,
+			Run: p.Run, Tot: p.Tot, RunKnown: p.RunKnown,
+			Handles: p.Handles, NProcs: p.NProcs,
 			CtxtPS: agent.Fv(p.CtxtPS), IntrPS: agent.Fv(p.IntrPS), SirqPS: agent.Fv(p.SirqPS),
 			UptimeS: f.Host.UptimeS, Hist: histCpu,
 		}
@@ -59,10 +60,25 @@ func (c *Client) Snapshots() (cp cpumon.Snapshot, mm gpumem.Snapshot, dd diskmon
 			At: time.UnixMilli(p.At), Ready: p.Ready, Err: p.Err,
 			Info: gpumem.Info{
 				TotalKB: p.TotalKB, AvailKB: p.AvailKB, CachedKB: p.CachedKB,
+				SReclaimKB: p.SReclaimKB,
+				ShmemKB:    p.ShmemKB, KernelStackKB: p.KernelStackKB,
+				PageTablesKB: p.PageTablesKB, VmallocKB: p.VmallocKB,
 				CommittedKB: p.CommittedKB, CommitLimitKB: p.CommitLimitKB,
 				SwapTotalKB: p.SwapTotalKB, SwapFreeKB: p.SwapFreeKB,
 			},
 			UsedPct: p.UsedPct, Hist: histMem,
+			UsedKB: p.UsedKB, CacheSumKB: p.CacheSumKB, SwapUsedKB: p.SwapUsedKB,
+			CommitPct: agent.Fv(p.CommitPct),
+		}
+		// 旧 agent(无终值字段)回落: 客户端补算, 保证升级期混版不显 0。
+		if mm.Info.TotalKB > mm.Info.AvailKB && mm.UsedKB == 0 {
+			mm.UsedKB = mm.Info.TotalKB - mm.Info.AvailKB
+		}
+		if mm.CacheSumKB == 0 {
+			mm.CacheSumKB = mm.Info.CachedKB + mm.Info.SReclaimKB
+		}
+		if mm.SwapUsedKB == 0 && mm.Info.SwapTotalKB > mm.Info.SwapFreeKB {
+			mm.SwapUsedKB = mm.Info.SwapTotalKB - mm.Info.SwapFreeKB
 		}
 		for _, pr := range p.Procs {
 			mm.Procs = append(mm.Procs, gpumem.Proc{PID: pr.PID, Name: pr.Name,
@@ -78,6 +94,8 @@ func (c *Client) Snapshots() (cp cpumon.Snapshot, mm gpumem.Snapshot, dd diskmon
 				Name: w.Name, Model: w.Model, Mount: w.Mount,
 				BusyPct: w.BusyPct, RespMs: agent.Fv(w.RespMs),
 				RBps: w.RBps, WBps: w.WBps, Temp: agent.Fv(w.Temp),
+				Avg5R: agent.Fv(w.Deriv.R5), Avg5W: agent.Fv(w.Deriv.W5),
+				PeakR: agent.Fv(w.Deriv.RPk), PeakW: agent.Fv(w.Deriv.WPk),
 			})
 		}
 		for name, h := range diskBusy {
@@ -98,7 +116,10 @@ func (c *Client) Snapshots() (cp cpumon.Snapshot, mm gpumem.Snapshot, dd diskmon
 			HistRX: map[string][]gpunet.RatePoint{}, HistTX: map[string][]gpunet.RatePoint{}}
 		for _, w := range f.Net.Ifaces {
 			nn.Ifaces = append(nn.Ifaces, gpunet.Iface{
-				Name: w.Name, Down: w.Down, IP: w.IP, RBps: w.RBps, TBps: w.TBps})
+				Name: w.Name, Down: w.Down, IP: w.IP, RBps: w.RBps, TBps: w.TBps,
+				Avg5Down: agent.Fv(w.Deriv.R5), PeakDown: agent.Fv(w.Deriv.RPk),
+				Avg5Up: agent.Fv(w.Deriv.W5), PeakUp: agent.Fv(w.Deriv.WPk),
+			})
 		}
 		for name, pts := range netRX {
 			var out []gpunet.RatePoint

@@ -3,6 +3,7 @@
 package mem
 
 import (
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -73,6 +74,23 @@ func parseMeminfo(s string) Info {
 	return m
 }
 
+// deriveDisplay 终值计算(唯一口径源): 已用/缓存和/swap已用/提交率。
+// 两平台 sample() 共用; UI/Web 只渲染这些终值, 不再自行计算。
+func deriveDisplay(info *Info) (usedKB, cacheSumKB, swapUsedKB uint64, commitPct float64) {
+	if info.TotalKB > info.AvailKB {
+		usedKB = info.TotalKB - info.AvailKB
+	}
+	cacheSumKB = info.CachedKB + info.SReclaimKB
+	if info.SwapTotalKB > info.SwapFreeKB {
+		swapUsedKB = info.SwapTotalKB - info.SwapFreeKB
+	}
+	commitPct = math.NaN()
+	if info.CommitLimitKB > 0 {
+		commitPct = float64(info.CommittedKB) / float64(info.CommitLimitKB) * 100
+	}
+	return usedKB, cacheSumKB, swapUsedKB, commitPct
+}
+
 // Proc 是进程渲染项; CPUPct 单核口径, NaN = 差分未就绪。
 type Proc struct {
 	PID    int
@@ -88,9 +106,14 @@ type Snapshot struct {
 	Err   string
 
 	Info
-	UsedPct float64 // (Total−Available)/Total, 首帧即有
-	Procs   []Proc
+	UsedPct float64   // (Total−Available)/Total, 首帧即有
 	Hist    []float64 // 使用率历史
+	// 终值字段(后端算好, UI/Web 纯渲染 — 口径根治 2026-12-25):
+	UsedKB     uint64  // Total−Avail(已用)
+	CacheSumKB uint64  // Cached+SReclaimable(缓存和)
+	SwapUsedKB uint64  // SwapTotal−SwapFree
+	CommitPct  float64 // Committed/CommitLimit*100; NaN=无上限源
+	Procs      []Proc
 }
 
 // TopRSS 返回按驻留内存降序的前 n 个进程(同值按 PID 稳定)。

@@ -260,7 +260,9 @@ func (a *App) Run() error {
 				if !a.paused {
 					localIO.SetSnapshot(s)
 					a.lIO = s
-					a.header.SetDisk(s)
+					if a.scope == nil { // 远程作用域头部由远程帧喂, 防双源交替跳动
+						a.header.SetDisk(s)
+					}
 				}
 			})
 		}
@@ -276,7 +278,9 @@ func (a *App) Run() error {
 				if !a.paused {
 					localNet.SetSnapshot(s)
 					a.lNet = s
-					a.header.SetNET(s)
+					if a.scope == nil {
+						a.header.SetNET(s)
+					}
 				}
 			})
 		}
@@ -292,7 +296,9 @@ func (a *App) Run() error {
 				if !a.paused {
 					localCPU.SetSnapshot(s)
 					a.lCPU = s
-					a.header.SetCPU(s)
+					if a.scope == nil {
+						a.header.SetCPU(s)
+					}
 				}
 			})
 		}
@@ -308,7 +314,9 @@ func (a *App) Run() error {
 				if !a.paused {
 					localMem.SetSnapshot(s)
 					a.lMem = s
-					a.header.SetMEM(s)
+					if a.scope == nil {
+						a.header.SetMEM(s)
+					}
 				}
 			})
 		}
@@ -1114,6 +1122,12 @@ func (a *App) feedRemote(d *remoteScope) {
 					d.gpu.SetSnapshot(gg)
 					// 头部聚合同步远程帧(与本机作用域对称): 聚合值=远程卡表推导值。
 					a.header.SetGPU(gg)
+					// 系统行(CPU/MEM/DISK/NET)也喂远程帧: 本机采样循环常驻,
+					// 不喂则远程作用域头部显本机值、页面显远程值 → 自相矛盾(用户实测)。
+					a.header.SetCPU(cp)
+					a.header.SetMEM(mm)
+					a.header.SetDisk(dd)
+					a.header.SetNET(nn)
 					if a.header.ContentHeight() != a.headerH {
 						a.rebuildRoot()
 					}

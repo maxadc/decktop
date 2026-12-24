@@ -365,7 +365,7 @@ function fleetCardHTML(h) {
   const f = h.frame;
   const cpu = f && f.cpu ? Math.round(f.cpu.usage) : null;
   const memPct = f && f.mem ? Math.round(f.mem.used_pct) : null;
-  const memTxt = f && f.mem ? fmtKB(f.mem.total_kb - f.mem.avail_kb) + ' / ' + fmtKB(f.mem.total_kb) : '–';
+  const memTxt = f && f.mem ? fmtKB((f.mem.used_kb > 0 ? f.mem.used_kb : (f.mem.total_kb - f.mem.avail_kb))) + ' / ' + fmtKB(f.mem.total_kb) : '–';
   const disks = f && f.disk && f.disk.disks ? f.disk.disks : [];
   const busyMax = disks.length ? Math.round(Math.max(...disks.map((d) => d.busy_pct || 0))) : null;
   const ups = f && f.net ? f.net.ifaces.filter((i) => !i.down) : [];
@@ -729,7 +729,7 @@ function tabVals(h) {
     v['ov.cpu'] = fmtN(f.cpu ? f.cpu.usage : null, '%', 0);
     v['ov.cpu.ts'] = f.cpu ? f.cpu.n_cpu + ' 核 · 单核口径 100%' : '';
     v['ov.mem'] = fmtN(f.mem ? f.mem.used_pct : null, '%', 0);
-    v['ov.mem.ts'] = f.mem ? fmtKB(f.mem.total_kb - f.mem.avail_kb) + ' / ' + fmtKB(f.mem.total_kb) : '';
+    v['ov.mem.ts'] = f.mem ? fmtKB((f.mem.used_kb > 0 ? f.mem.used_kb : (f.mem.total_kb - f.mem.avail_kb))) + ' / ' + fmtKB(f.mem.total_kb) : '';
     v['ov.disk'] = busyMax == null ? '–' : busyMax + '%';
     v['ov.disk.ts'] = disks.length ? disks.length + ' 块物理盘' : '';
     v['ov.net.d'] = hasNet ? '↓ ' + fmtShortRate(nd) : '–';
@@ -751,12 +751,12 @@ function tabVals(h) {
     const m = f.mem || {};
     v['mem.pct'] = fmtN(m.used_pct, '', 1) === '–' ? 0 : m.used_pct;
     v['mem.rest'] = 100 - (m.used_pct || 0);
-    v['mem.used'] = fmtKB(m.total_kb - m.avail_kb);
+    v['mem.used'] = fmtKB(m.used_kb > 0 ? m.used_kb : (m.total_kb - m.avail_kb)); // 终值优先, 旧 agent 回落
     v['mem.avail'] = fmtKB(m.avail_kb);
     v['mem.total'] = fmtKB(m.total_kb);
-    v['mem.cached'] = fmtKB(m.cached_kb);
+    v['mem.cached'] = fmtKB(m.cache_sum_kb > 0 ? m.cache_sum_kb : m.cached_kb);
     v['mem.committed'] = m.committed_kb ? fmtKB(m.committed_kb) + (m.commit_limit_kb ? ' / ' + fmtKB(m.commit_limit_kb) : '') : '–';
-    v['mem.swap'] = m.swap_total_kb ? fmtKB(m.swap_total_kb - m.swap_free_kb) + ' / ' + fmtKB(m.swap_total_kb) : '–';
+    v['mem.swap'] = m.swap_total_kb ? fmtKB(m.swap_used_kb > 0 ? m.swap_used_kb : (m.swap_total_kb - m.swap_free_kb)) + ' / ' + fmtKB(m.swap_total_kb) : '–';
   } else if (h.tab === 'io') {
     const dk = f.disk && f.disk.disks;
     if (!dk || !dk.length) return null;

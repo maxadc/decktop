@@ -29,6 +29,8 @@ type Monitor struct {
 	prevSirq float64
 	prevTime time.Time
 	prevTick map[int]uint64 // pid → 上帧 CPU ticks
+	fdsSum   int            // 全进程 fd 求和(句柄近似)
+	fdsBad   bool           // 有进程 fd 不可读 → 总数不可信
 
 	model    string
 	maxGHz   float64
@@ -151,9 +153,15 @@ func (m *Monitor) sample() {
 	// 进程差分
 	ps := proc.Scan(m.procRoot)
 	m.procs = make([]Proc, 0, len(ps))
+	m.fdsSum, m.fdsBad = 0, false
 	tick := map[int]uint64{}
 	for _, p := range ps {
 		tick[p.PID] = p.CPUTicks
+		if p.Fds < 0 {
+			m.fdsBad = true
+		} else {
+			m.fdsSum += p.Fds
+		}
 		pct := math.NaN()
 		if prev, ok := m.prevTick[p.PID]; ok && dt > 0 {
 			pct = float64(p.CPUTicks-prev) / clkTck / dt * 100
@@ -165,16 +173,23 @@ func (m *Monitor) sample() {
 }
 
 func (m *Monitor) snapshot() Snapshot {
+	fdsSum := 0
+	if !m.fdsBad {
+		fdsSum = m.fdsSum
+	}
 	return Snapshot{
 		At: time.Now(), Ready: m.ready, Err: m.lastErr,
 		Model: m.model, NCPU: m.ncpu,
 		Temp: m.temp, CurGHz: m.curGHz, MaxGHz: m.maxGHz, Governor: m.governor,
 		Usage: m.usage, UserP: m.userP, SysP: m.sysP, IOWP: m.iowp,
-		Per:    append([]float64(nil), m.per...),
-		Load:   m.load,
-		Run:    m.run,
-		Tot:    m.tot,
-		CtxtPS: m.ctxtPS, IntrPS: m.intrPS, SirqPS: m.sirqPS,
+		Per:      append([]float64(nil), m.per...),
+		Load:     m.load,
+		Run:      m.run,
+		Tot:      m.tot,
+		RunKnown: m.tot > 0, // loadavg 解析成功才有运行数
+		Handles:  fdsSum,
+		NProcs:   len(m.procs),
+		CtxtPS:   m.ctxtPS, IntrPS: m.intrPS, SirqPS: m.sirqPS,
 		UptimeS: m.upS,
 		Procs:   append([]Proc(nil), m.procs...),
 		Hist:    append([]float64(nil), m.hist...),

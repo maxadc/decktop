@@ -278,3 +278,26 @@ func TestProcTableStickyWidth(t *testing.T) {
 		t.Errorf("粘滞宽应已抬到 PID=6/内存=6, got %v", sz.widths)
 	}
 }
+
+// 缺测红线: 内核栈/页表/vmalloc/共享无源(Win/远程 wire)→ 显 –, 不显假 0B。
+func TestMemNoSourceShowsDash(t *testing.T) {
+	p := NewMemPage()
+	p.SetRect(0, 0, 100, 24)
+	p.SetSnapshot(mem.Snapshot{Ready: true,
+		Info: mem.Info{TotalKB: 64 * 1024 * 1024, AvailKB: 10 * 1024 * 1024}})
+	sim := newSim(t, 100, 24)
+	p.Draw(sim)
+	sim.Show()
+	dump := screenDump(sim)
+	// 无源四行显 –; 有源字段(缓存/已提交)不在本断言范围。
+	for _, row := range []string{"共享 –", "内核栈 –", "页表 –", "vmalloc –"} {
+		if !strings.Contains(dump, row) {
+			t.Errorf("缺 %q:\n%s", row, dump)
+		}
+	}
+	for _, want := range []string{"64.0GB", "54.0GB"} {
+		if !strings.Contains(dump, want) {
+			t.Errorf("缺 %q:\n%s", want, dump)
+		}
+	}
+}

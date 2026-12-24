@@ -17,6 +17,11 @@ type Disk struct {
 	RBps    float64
 	WBps    float64
 	Temp    float64 // °C; NaN = 缺测(SATA 无 sysfs 源)
+	// 终值(口径根治: 后端算好, UI/Web 纯渲染); NaN = 未就绪。
+	Avg5R float64
+	Avg5W float64
+	PeakR float64
+	PeakW float64
 }
 
 // Snapshot 是一份不可变的渲染视图, 附带每盘活动时间历史(0-100)与
@@ -37,4 +42,13 @@ func trimOldest[T any](v []T, max int) []T {
 		return append([]T(nil), v[len(v)-max:]...)
 	}
 	return v
+}
+
+// finalizeDiskDeriv 每盘 5s均/峰 终值(唯一口径源; 本地/远程两端同源同函数)。
+func finalizeDiskDeriv(disks []Disk, rates map[string][]RatePoint) {
+	for i := range disks {
+		ps := rates[disks[i].Name]
+		disks[i].Avg5R, disks[i].Avg5W = Avg5Read(ps), Avg5Write(ps)
+		disks[i].PeakR, disks[i].PeakW = PeakRead(ps), PeakWrite(ps)
+	}
 }

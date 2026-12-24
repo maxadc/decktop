@@ -36,6 +36,8 @@ type Snapshot struct {
 
 	Load                   [3]float64
 	Run, Tot               int
+	RunKnown               bool // Run 是否可信(Linux loadavg 有运行数; Win 只有总线程数)
+	Handles, NProcs        int  // 句柄/进程数; 0=无源(UI 显 –)
 	CtxtPS, IntrPS, SirqPS float64
 	UptimeS                float64
 

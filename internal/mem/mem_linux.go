@@ -86,9 +86,11 @@ func (m *Monitor) sample() {
 }
 
 func (m *Monitor) snapshot() Snapshot {
+	usedKB, cacheSumKB, swapUsedKB, commitPct := deriveDisplay(&m.info)
 	return Snapshot{
 		At: time.Now(), Ready: m.ready, Err: m.lastErr,
 		Info: m.info, UsedPct: m.usedPct,
+		UsedKB: usedKB, CacheSumKB: cacheSumKB, SwapUsedKB: swapUsedKB, CommitPct: commitPct,
 		Procs: append([]Proc(nil), m.procs...),
 		Hist:  append([]float64(nil), m.hist...),
 	}

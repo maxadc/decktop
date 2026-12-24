@@ -14,6 +14,7 @@ type Process struct {
 	Name     string // comm, 取 stat 第一个 '(' 与最后一个 ')' 之间
 	CPUTicks uint64 // utime + stime (USER_HZ, Linux 恒 100)
 	RSSKB    uint64 // statm 驻留页 × 页大小; statm 不可读为 0
+	Fds      int    // 打开的 fd 数(句柄近似); -1=不可读(Linux 才有; 其余平台恒 0)
 }
 
 // Scan 的平台实现在 proc_linux.go(/proc)与 proc_windows.go(Toolhelp32)。

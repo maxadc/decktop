@@ -36,6 +36,11 @@ func Scan(procRoot string) []Process {
 		if raw, err := os.ReadFile(base + "/statm"); err == nil {
 			p.RSSKB = parseStatmRSS(string(raw))
 		}
+		if fds, err := os.ReadDir(base + "/fd"); err == nil {
+			p.Fds = len(fds)
+		} else {
+			p.Fds = -1
+		}
 		out = append(out, p)
 	}
 	return out

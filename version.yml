@@ -2,5 +2,5 @@
 # major/minor 手工维护(方便改写); patch 每次 ./build.sh 打包(build/win/install/smoke)自动 +1。
 # 构建时经 -ldflags "-X main.appVersion=vM.m.p" 注入二进制(-h 与 agent 启动日志可见)。
 major: 1
-minor: 0
-patch: 24
+minor: 2
+patch: 0

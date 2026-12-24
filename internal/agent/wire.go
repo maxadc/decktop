@@ -58,7 +58,10 @@ type CPUPart struct {
 	Load     [3]*float64 `json:"load"` // 无源(Win)→[null,null,null]
 	Run      int         `json:"run"`
 	Tot      int         `json:"tot"`
-	CtxtPS   *float64    `json:"ctxt_ps"` // 每秒速率; null=未就绪
+	RunKnown bool        `json:"run_known"` // Run 是否可信(Win 只有总线程数)
+	Handles  int         `json:"handles"`   // 句柄数; 0=无源
+	NProcs   int         `json:"n_procs"`   // 进程总数; 0=无源
+	CtxtPS   *float64    `json:"ctxt_ps"`   // 每秒速率; null=未就绪
 	IntrPS   *float64    `json:"intr_ps"`
 	SirqPS   *float64    `json:"sirq_ps"` // Win 恒 null(U4, DPC 不得冒充)
 
@@ -72,14 +75,25 @@ type MemPart struct {
 	Err   string `json:"err,omitempty"`
 	At    int64  `json:"at"`
 
-	TotalKB       uint64  `json:"total_kb"`
-	AvailKB       uint64  `json:"avail_kb"`
-	CachedKB      uint64  `json:"cached_kb"`
+	TotalKB    uint64 `json:"total_kb"`
+	AvailKB    uint64 `json:"avail_kb"`
+	CachedKB   uint64 `json:"cached_kb"`
+	SReclaimKB uint64 `json:"sreclaim_kb"` // Linux SReclaimable; Win 无源=0(显 – 口径见 UI)
+	// Linux 特有字段如实透传(远程作用域显真值); Win 无源=0(UI 显 –)。
+	ShmemKB       uint64  `json:"shmem_kb"`
+	KernelStackKB uint64  `json:"kernel_stack_kb"`
+	PageTablesKB  uint64  `json:"page_tables_kb"`
+	VmallocKB     uint64  `json:"vmalloc_kb"`
 	CommittedKB   uint64  `json:"committed_kb"`
 	CommitLimitKB uint64  `json:"commit_limit_kb"`
 	SwapTotalKB   uint64  `json:"swap_total_kb"`
 	SwapFreeKB    uint64  `json:"swap_free_kb"`
 	UsedPct       float64 `json:"used_pct"` // (Total−Available)/Total
+	// 终值字段(口径根治: 后端算好, UI/Web 纯渲染):
+	UsedKB     uint64   `json:"used_kb"`
+	CacheSumKB uint64   `json:"cache_sum_kb"`
+	SwapUsedKB uint64   `json:"swap_used_kb"`
+	CommitPct  *float64 `json:"commit_pct"` // NaN→null=无上限源
 
 	Hist  []float64 `json:"hist,omitempty"` // 使用率历史(原始)
 	Procs []ProcW   `json:"procs,omitempty"`

@@ -73,6 +73,8 @@ var twCatalog = map[string]string{
 	"cpu.info.sched":   "排程器",
 	"cpu.info.load":    "負載",
 	"cpu.info.threads": "執行緒",
+	"cpu.info.handles": "控制代碼",
+	"cpu.info.procs":   "進程數",
 	"cpu.info.uptime":  "開機",
 	"cpu.info.intr":    "中斷",
 	"cpu.info.sintr":   "軟體中斷",

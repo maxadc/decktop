@@ -369,7 +369,8 @@ func cpuPart(c *cpumon.Snapshot, s *LocalSource) *CPUPart {
 		Usage: c.Usage, UserP: c.UserP, SysP: c.SysP, IOWP: c.IOWP,
 		Per: c.Per, Procs: []ProcW{},
 		Temp: F(c.Temp), CurGHz: F(c.CurGHz), MaxGHz: F(c.MaxGHz),
-		Governor: c.Governor, Run: c.Run, Tot: c.Tot,
+		Governor: c.Governor, Run: c.Run, Tot: c.Tot, RunKnown: c.RunKnown,
+		Handles: c.Handles, NProcs: c.NProcs,
 		CtxtPS: F(c.CtxtPS), IntrPS: F(c.IntrPS), SirqPS: F(c.SirqPS),
 	}
 	for i, l := range c.Load {
@@ -391,9 +392,14 @@ func memPart(m *gpumem.Snapshot, s *LocalSource) *MemPart {
 	p := &MemPart{
 		Ready: m.Ready, Err: m.Err, At: milli(m.At),
 		TotalKB: m.Info.TotalKB, AvailKB: m.Info.AvailKB,
-		CachedKB: m.Info.CachedKB, CommittedKB: m.Info.CommittedKB,
+		CachedKB: m.Info.CachedKB, SReclaimKB: m.Info.SReclaimKB,
+		ShmemKB: m.Info.ShmemKB, KernelStackKB: m.Info.KernelStackKB,
+		PageTablesKB: m.Info.PageTablesKB, VmallocKB: m.Info.VmallocKB,
+		CommittedKB:   m.Info.CommittedKB,
 		CommitLimitKB: m.Info.CommitLimitKB, SwapTotalKB: m.Info.SwapTotalKB,
-		SwapFreeKB: m.Info.SwapFreeKB, UsedPct: m.UsedPct, Procs: []ProcW{},
+		SwapFreeKB: m.Info.SwapFreeKB, UsedPct: m.UsedPct,
+		UsedKB: m.UsedKB, CacheSumKB: m.CacheSumKB, SwapUsedKB: m.SwapUsedKB,
+		CommitPct: F(m.CommitPct), Procs: []ProcW{},
 	}
 	p.Hist = nextHist("mem", m.Hist, s)
 	// PRD §3.2: mem 侧只发按内存(RSS)降序前 N(≤20)。

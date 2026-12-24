@@ -185,5 +185,6 @@ func (m *Monitor) snapshot() Snapshot {
 		s.Rates[k] = append([]RatePoint(nil), v...)
 	}
 	s.Ready = len(m.lastDisks) > 0 && len(m.hist[m.lastDisks[0].Name]) > 0
+	finalizeDiskDeriv(s.Disks, s.Rates)
 	return s
 }

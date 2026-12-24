@@ -14,6 +14,11 @@ type Iface struct {
 	IP   string // 首选 IPv4, 其次非链路本地 IPv6, 无则空
 	RBps float64
 	TBps float64
+	// 终值(口径根治: 后端算好, UI/Web 纯渲染); NaN = 未就绪。
+	Avg5Down float64
+	PeakDown float64
+	Avg5Up   float64
+	PeakUp   float64
 }
 
 // Snapshot 是一份不可变渲染视图, 附带每网卡下/上行历史(带采样时刻的速率点,
@@ -77,6 +82,13 @@ func (m *Monitor) snapshot() Snapshot {
 	}
 	for k, v := range m.histTX {
 		s.HistTX[k] = append([]RatePoint(nil), v...)
+	}
+	// 终值: 每网卡 5s均/峰(唯一口径源; 两端同源同函数)。
+	for i := range s.Ifaces {
+		iface := &s.Ifaces[i]
+		rx, tx := s.HistRX[iface.Name], s.HistTX[iface.Name]
+		iface.Avg5Down, iface.PeakDown = Avg5(rx), Peak(rx)
+		iface.Avg5Up, iface.PeakUp = Avg5(tx), Peak(tx)
 	}
 	return s
 }

@@ -51,6 +51,15 @@ func fmtBytesKB(kb uint64) string {
 	}
 }
 
+// fmtBytesKBOpt 无源/缺测字段: 值 0 → "–"(红线: 缺测显 –, 不显假 0B)。
+// Win 侧内核栈/页表/vmalloc/共享无源恒 0; 远程 wire 亦不传这四字段。
+func fmtBytesKBOpt(kb uint64) string {
+	if kb == 0 {
+		return "–"
+	}
+	return fmtBytesKB(kb)
+}
+
 // fmtGHz 频率; NaN 或 0(无 cpufreq/未就绪) → –。
 func fmtGHz(v float64) string {
 	if nan(v) || v <= 0 {
@@ -75,10 +84,21 @@ func fmtLoad(l [3]float64) string {
 	return fmt.Sprintf("%.2f  %.2f  %.2f", l[0], l[1], l[2])
 }
 
-// fmtRunTot 运行/总线程; 无源(Windows, tot=0)→ –(U4)。
-func fmtRunTot(run, tot int) string {
+// fmtCount 计数类读数(句柄/进程数); 0=无源 → –。
+func fmtCount(v int) string {
+	if v <= 0 {
+		return "–"
+	}
+	return strconv.Itoa(v)
+}
+
+// fmtRunTot 运行/总线程; 无源(tot<=0)→ –(U4); Win 只有总线程数(runKnown=false)→ 只显总数。
+func fmtRunTot(run, tot int, runKnown bool) string {
 	if tot <= 0 {
 		return "–"
+	}
+	if !runKnown {
+		return fmt.Sprintf("%d", tot)
 	}
 	return fmt.Sprintf("%d/%d", run, tot)
 }
@@ -279,7 +299,9 @@ func (p *CPUPage) infoPairs() []kvCell {
 		{i18n.T("cpu.info.freq"), freq},
 		{i18n.T("cpu.info.sched"), orDefault(s.Governor, "–")},
 		{i18n.T("cpu.info.load"), fmtLoad(s.Load)},
-		{i18n.T("cpu.info.threads"), fmtRunTot(s.Run, s.Tot)},
+		{i18n.T("cpu.info.threads"), fmtRunTot(s.Run, s.Tot, s.RunKnown)},
+		{i18n.T("cpu.info.handles"), fmtCount(s.Handles)},
+		{i18n.T("cpu.info.procs"), fmtCount(s.NProcs)},
 		{i18n.T("cpu.info.uptime"), fmtUptime(s.UptimeS)},
 		{"ctxt", fmtPerS(s.CtxtPS)},
 		{i18n.T("cpu.info.intr"), fmtPerS(s.IntrPS)},
@@ -462,30 +484,41 @@ func (p *MemPage) SetSnapshot(s mem.Snapshot) { p.snap = s }
 
 func (p *MemPage) infoPairs() []kvCell {
 	i := p.snap.Info
-	usedKB := uint64(0)
-	if i.TotalKB > i.AvailKB {
+	// 口径根治: 终值由后端(monitor/agent)算好, UI 纯渲染; 0/NaN=旧版回落补算。
+	usedKB := p.snap.UsedKB
+	if usedKB == 0 && i.TotalKB > i.AvailKB {
 		usedKB = i.TotalKB - i.AvailKB
 	}
+	cacheSum := p.snap.CacheSumKB
+	if cacheSum == 0 {
+		cacheSum = i.CachedKB + i.SReclaimKB
+	}
+	swapUsed := p.snap.SwapUsedKB
+	if swapUsed == 0 && i.SwapTotalKB > i.SwapFreeKB {
+		swapUsed = i.SwapTotalKB - i.SwapFreeKB
+	}
 	commitPct := "–"
-	if i.CommitLimitKB > 0 {
+	if !mathNaN(p.snap.CommitPct) {
+		commitPct = fmtPct0(p.snap.CommitPct) + "%"
+	} else if i.CommitLimitKB > 0 {
 		commitPct = fmtPct0(float64(i.CommittedKB)/float64(i.CommitLimitKB)*100) + "%"
 	}
 	swap := i18n.T("mem.info.off")
 	if i.SwapTotalKB > 0 {
-		swap = fmt.Sprintf("%s/%s", fmtBytesKB(i.SwapTotalKB-i.SwapFreeKB), fmtBytesKB(i.SwapTotalKB))
+		swap = fmt.Sprintf("%s/%s", fmtBytesKB(swapUsed), fmtBytesKB(i.SwapTotalKB))
 	}
 	return []kvCell{
 		{i18n.T("mem.info.total"), fmtBytesKB(i.TotalKB)},
 		{i18n.T("mem.info.used"), fmt.Sprintf("%s (%s%%)", fmtBytesKB(usedKB), fmtPct(p.snap.UsedPct))},
 		{i18n.T("mem.info.avail"), fmtBytesKB(i.AvailKB)},
-		{i18n.T("mem.info.cache"), fmtBytesKB(i.CachedKB + i.SReclaimKB)},
-		{i18n.T("mem.info.shared"), fmtBytesKB(i.ShmemKB)},
+		{i18n.T("mem.info.cache"), fmtBytesKB(cacheSum)},
+		{i18n.T("mem.info.shared"), fmtBytesKBOpt(i.ShmemKB)},
 		{"Swap", swap},
 		{i18n.T("mem.info.committed"), fmt.Sprintf("%s / %s", fmtBytesKB(i.CommittedKB), fmtBytesKB(i.CommitLimitKB))},
 		{i18n.T("mem.info.commitrate"), commitPct},
-		{i18n.T("mem.info.kstack"), fmtBytesKB(i.KernelStackKB)},
-		{i18n.T("mem.info.pagetable"), fmtBytesKB(i.PageTablesKB)},
-		{"vmalloc", fmtBytesKB(i.VmallocKB)},
+		{i18n.T("mem.info.kstack"), fmtBytesKBOpt(i.KernelStackKB)},
+		{i18n.T("mem.info.pagetable"), fmtBytesKBOpt(i.PageTablesKB)},
+		{"vmalloc", fmtBytesKBOpt(i.VmallocKB)},
 	}
 }
 

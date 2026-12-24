@@ -258,3 +258,52 @@ func TestClientCard(t *testing.T) {
 		time.Sleep(20 * time.Millisecond)
 	}
 }
+
+// 口径根治验收(GWT 双端同口径): agent 终值字段经 convert 原样进原生快照,
+// TUI/Web 纯渲染——断言 mem 终值与 io/net Deriv 透传不丢。
+func TestClientTerminalFieldsPassthrough(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/x-ndjson")
+		flusher := w.(http.Flusher)
+		f := fullFrame()
+		f.Mem.UsedKB = 54 * 1024 * 1024
+		f.Mem.CacheSumKB = 46 * 1024 * 1024
+		f.Mem.SwapUsedKB = 8 * 1024 * 1024
+		f.Mem.CommitPct = agent.F(84.2)
+		f.Disk.Disks[0].Deriv = agent.DiskWDeriv{
+			R: agent.F(0), R5: agent.F(512), RPk: agent.F(1024),
+			W: agent.F(0), W5: agent.F(256), WPk: agent.F(512),
+		}
+		if len(f.Net.Ifaces) > 0 {
+			f.Net.Ifaces[0].Deriv = agent.IfaceWDeriv{
+				R: agent.F(0), R5: agent.F(64), RPk: agent.F(128),
+				W: agent.F(0), W5: agent.F(32), WPk: agent.F(64),
+			}
+		}
+		fmt.Fprint(w, string(frameJSON(f)))
+		flusher.Flush()
+		<-r.Context().Done()
+	}))
+	defer srv.Close()
+
+	c := NewClient(testHost(srv))
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go c.Run(ctx)
+	waitStatus(t, c, StLive, 2*time.Second)
+
+	cp, mm, dd, nn, _, ok := c.Snapshots()
+	_ = cp
+	if !ok {
+		t.Fatal("无快照")
+	}
+	if mm.UsedKB != 54*1024*1024 || mm.CacheSumKB != 46*1024*1024 || mm.SwapUsedKB != 8*1024*1024 {
+		t.Errorf("mem 终值透传丢: %+v", mm)
+	}
+	if len(dd.Disks) == 0 || dd.Disks[0].Avg5R != 512 || dd.Disks[0].PeakR != 1024 || dd.Disks[0].Avg5W != 256 {
+		t.Errorf("io Deriv 透传丢: %+v", dd.Disks)
+	}
+	if len(nn.Ifaces) == 0 || nn.Ifaces[0].Avg5Down != 64 || nn.Ifaces[0].PeakDown != 128 {
+		t.Errorf("net Deriv 透传丢: %+v", nn.Ifaces)
+	}
+}
