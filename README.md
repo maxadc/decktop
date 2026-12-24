@@ -273,6 +273,9 @@ Windows 下用 `build.cmd test` / `build.cmd smoke`（或 `go test ./...`）。
   自我死锁（它内部是 `QueueUpdate`），要重绘用 `ForceDraw()` 或让 tview 自动重绘。
 - `nvidia-smi` 的 CUDA 版本字段在 620 驱动上叫 `CUDA UMD Version`，解析两者兼容。
 
+## 最后
+ 这个程序大都是 Qwen3.6 35b和 Qwen4 35b 单机版写的。感谢阿里开源！
+
 ## 许可证
 
 [MIT](LICENSE)
