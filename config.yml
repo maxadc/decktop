@@ -1,0 +1,14 @@
+interval: 1s
+mode: line
+history_size: 120
+power_y_ticks: 10
+mem_y_ticks: 10
+hosts:
+    - name: 127.0.0.1
+      addr: http://127.0.0.1:7608
+      token: ttt
+
+# commands:
+#   - name: example
+#     cmd: journalctl -f
+#     max_lines: 500

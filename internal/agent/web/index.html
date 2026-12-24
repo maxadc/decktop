@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- P1 remote-web-prd §3.6 Web 仪表盘(GWT-R9/R10/R11); 版式对齐已批 demo(U14)。
+     约束对照: 无 CDN/npm(纯静态+go:embed); 红线3 只读; 红线5 CSP default-src 'self'(js/css 分文件, 无内联)。 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>decktop</title>
+<link rel="icon" href="favicon.ico">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="mainwrap">
+  <header class="topbar">
+    <div class="tb-left"><span id="tbTitle">主机总览</span><span class="tb-sub" id="tbSub">decktop · 只读流 · 默认端口 7575</span></div>
+    <div class="tb-right"><span id="clock" class="mono"></span></div>
+  </header>
+
+  <section id="wallSec" class="sec active">
+    <div class="sec-head fleet-head">
+      <div>
+        <h2>Web 主机总览 <span class="soft">· 卡片墙</span></h2>
+        <p class="lead">一个页面盯所有机器：在线看实时，离线保留最后快照但<b>显式标过期</b>，绝不把旧数字装成实时。点卡片进入该主机详情。</p>
+      </div>
+      <form id="addForm" class="add-host">
+        <input id="addrIn" class="mono" type="text" placeholder="输入远程地址 host:port" autocomplete="off" spellcheck="false">
+        <input id="tokIn" type="password" placeholder="token(可空)" autocomplete="off">
+        <button id="addBtn" type="submit" class="btn primary">连接</button>
+      </form>
+    </div>
+    <div class="fleet-meta" id="fleetMeta"></div>
+    <div id="wall" class="fleet-grid"></div>
+    <div id="cmdWall" class="fleet-grid cmd-wall hidden"></div>
+  </section>
+
+  <section id="detailSec" class="sec hidden">
+    <div id="detailTop"></div>
+    <div id="detailBody"></div>
+  </section>
+
+  <section id="termSec" class="sec hidden">
+    <div class="detail-top">
+      <div class="detail-row">
+        <button class="btn" id="termBackBtn" type="button">← 主机总览</button>
+        <span class="mono dtname" id="termTitle">终端</span>
+        <span id="termStat"></span>
+      </div>
+    </div>
+    <div class="term-wrap">
+      <div id="termGrid" class="term-grid" tabindex="0"></div>
+      <div id="termBanner" class="term-banner hidden"></div>
+    </div>
+  </section>
+</main>
+
+<div id="modal" class="modal-mask hidden">
+  <div class="modalbox">
+    <p id="modalText"></p>
+    <input id="modalTok" type="password" placeholder="token" autocomplete="off">
+    <div class="modalbtns">
+      <button id="modalCancel" type="button" class="btn">取消</button>
+      <button id="modalRetry" type="button" class="btn primary">重试</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
